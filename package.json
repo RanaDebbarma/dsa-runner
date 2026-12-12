@@ -24,7 +24,7 @@
     "LICENSE"
   ],
   "bin": {
-    "dsa": "./dist/cli/index.js"
+    "dsa": "dist/cli/index.js"
   },
   "exports": {
     ".": {
