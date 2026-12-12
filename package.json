@@ -5,6 +5,17 @@
   "type": "module",
   "license": "ISC",
   "author": "Rana Debbarma",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/RanaDebbarma/dsa-runner.git"
+  },
+  "homepage": "https://github.com/RanaDebbarma/dsa-runner#readme",
+  "bugs": {
+    "url": "https://github.com/RanaDebbarma/dsa-runner/issues"
+  },
   "files": [
     "dist",
     "README.md",
@@ -82,9 +93,7 @@
   ],
   "dependencies": {
     "@clack/prompts": "^1.7.0",
-    "chalk": "^5.6.2",
-    "jest-diff": "^30.4.1",
-    "pretty-format": "^30.4.1"
+    "chalk": "^5.6.2"
   },
   "devDependencies": {
     "@types/node": "^26.0.0",
