@@ -1,4 +1,5 @@
 import * as p from "@clack/prompts";
+import chalk from "chalk";
 import {
   readClipboard,
   parseLeetCodeText,
@@ -43,15 +44,16 @@ export async function promptClipboardTemplate(
   const inferredTemplateType = detectTemplateType(parsedClipboard);
   const built = buildTemplateInputs(parsedClipboard, inferredTemplateType);
 
+  const count = chalk.bold(String(parsedClipboard.length));
   const summary =
     inferredTemplateType === "class-design"
-      ? `Detected ${parsedClipboard.length} class testcase(s) in clipboard for ${built.sig.className || "Class"}`
-      : `Detected ${parsedClipboard.length} testcase(s) in clipboard (${built.sig.paramsCode}): ${built.sig.returnType}`;
+      ? `${chalk.cyan("Clipboard:")} ${count} class case(s) ${chalk.dim("·")} ${chalk.yellow(built.sig.className || "Class")}`
+      : `${chalk.cyan("Clipboard:")} ${count} case(s) ${chalk.dim("·")} ${chalk.yellow(`(${built.sig.paramsCode}) => ${built.sig.returnType}`)}`;
 
   p.log.info(summary);
 
   const useClipboard = await p.confirm({
-    message: "Use parsed clipboard testcases & signature? (No = use standard defaults)",
+    message: `Use clipboard? ${chalk.dim("(No = defaults)")}`,
     initialValue: true,
   });
   if (p.isCancel(useClipboard)) {

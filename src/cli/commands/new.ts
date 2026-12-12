@@ -1,15 +1,13 @@
 import * as p from "@clack/prompts";
+import chalk from "chalk";
 import fs from "node:fs";
 import path from "node:path";
 import { titleFormat, toCamelCase } from "#cli/title-helper.js";
 import { TEMPLATES } from "#cli/templates/boilerplates.js";
-import {
-  buildTemplateInputs,
-  type ParsedResult,
-  type SignatureInfo,
-} from "#cli/parser/index.js";
+import { buildTemplateInputs } from "#cli/parser/index.js";
 import { findWorkspaceTsFiles, getWorkspaceRoot } from "#cli/file-detector.js";
 import { parseCliArgs, promptClipboardTemplate } from "./clipboard-prompt.js";
+import { cliBadge, cliOutro, formatQuickOption, promptFnAndLc, selectTemplate } from "./ui.js";
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
 
@@ -41,7 +39,7 @@ async function main() {
   const targetDir = process.env.INIT_CWD || process.cwd();
   const { argFile, skipClipboard } = parseCliArgs(); // e.g. `dsa new practice.ts --no-clipboard`
 
-  p.intro("  ✦ DSA Template & File Generator  ");
+  p.intro(cliBadge("new"));
 
   let outputPath = "";
   let rawName = "";
@@ -52,7 +50,7 @@ async function main() {
     outputPath = path.resolve(targetDir, argFile);
     const basename = path.basename(outputPath);
     rawName = basename.replace(/\.ts$/i, "").replace(/^\d+\./, "");
-    p.log.info(`Target file: ${path.relative(process.cwd(), outputPath)}`);
+    p.log.info(`${chalk.dim("Target:")} ${chalk.cyan(path.relative(process.cwd(), outputPath))}`);
   } else {
     const wsRoot = getWorkspaceRoot(targetDir);
     const isAtRoot = path.resolve(targetDir).toLowerCase() === wsRoot.toLowerCase();
@@ -86,7 +84,7 @@ async function main() {
     recentDirs.forEach((d, i) => {
       const isTerminal = d.dirPath.toLowerCase() === path.resolve(targetDir).toLowerCase();
       locationOptions.push({
-        label: `[${i + 1}] ${d.relDir}${isTerminal ? "  📁 (terminal dir)" : ""}`,
+        label: formatQuickOption(i, d.relDir, isTerminal),
         value: `dir:${d.dirPath}`,
       });
     });
@@ -97,18 +95,18 @@ async function main() {
     );
     if (!terminalInRecent) {
       locationOptions.push({
-        label: `📁  ${relTermDir || "."}  (terminal dir)`,
+        label: `${chalk.cyan("[·]")} ${relTermDir || "."}${chalk.dim(" (cwd)")}`,
         value: `dir:${targetDir}`,
       });
     }
 
     locationOptions.push(
-      { label: "📂  Choose a different directory...", value: "new_choose" },
-      { label: "📝  Populate template into an existing file", value: "existing" }
+      { label: chalk.dim("Choose a different directory..."), value: "new_choose" },
+      { label: chalk.dim("Populate an existing file..."), value: "existing" }
     );
 
     const choice = await p.select({
-      message: "Create new file in:",
+      message: "Directory",
       initialValue: locationOptions[0]?.value ?? "new_choose",
       options: locationOptions,
     });
@@ -155,14 +153,14 @@ async function main() {
         const topRecent = detectedFiles.slice(0, 3);
         const fileOptions = [
           ...topRecent.map((f, i) => ({
-            label: `[${i + 1}] ${f.relativePath}${f.isInTargetDir ? "  📁" : ""}`,
+            label: formatQuickOption(i, f.relativePath, f.isInTargetDir),
             value: f.absolutePath,
           })),
-          { label: "✏️  Enter a custom file path...", value: "custom" },
+          { label: chalk.dim("Enter a custom file path..."), value: "custom" },
         ];
 
         const chosen = await p.select({
-          message: "Select file to populate template into",
+          message: "Target file",
           initialValue: detectedFiles[0].absolutePath,
           options: fileOptions,
         });
@@ -174,7 +172,7 @@ async function main() {
       rawName = basename.replace(/\.ts$/i, "").replace(/^\d+\./, "");
     } else {
       const relFolder = path.relative(process.cwd(), creationDir).replace(/\\/g, "/") || ".";
-      p.log.info(`Target directory: ${relFolder}`);
+      p.log.info(`${chalk.dim("Dir:")} ${chalk.cyan(relFolder)}`);
     }
   }
 
@@ -183,19 +181,11 @@ async function main() {
     await promptClipboardTemplate(skipClipboard);
 
   // ── Template selection (right after directory / clipboard) ───────────────
-  const templateChoice = await p.select({
-    message: "Select boilerplate template",
-    initialValue: inferredTemplateType || "standard",
-    options: TEMPLATES.map((t) => ({
-      label: t.label,
-      value: t.value,
-    })),
-  });
-  if (p.isCancel(templateChoice)) { p.cancel("Cancelled."); process.exit(0); }
+  const templateChoice = await selectTemplate(inferredTemplateType);
 
   // Re-format clipboard cases if user picked a different template
   if (parsedClipboard.length > 0 && inferredTemplateType && templateChoice !== inferredTemplateType) {
-    const built = buildTemplateInputs(parsedClipboard, templateChoice as string);
+    const built = buildTemplateInputs(parsedClipboard, templateChoice);
     clipboardCasesStr = built.casesStr;
     sig = built.sig;
   }
@@ -203,18 +193,18 @@ async function main() {
   // ── Create new file: Problem number & name ───────────────────────────────
   if (!outputPath) {
     const detected = detectNextNumber(creationDir);
-    const detectedHint = detected !== null ? `(auto-detected: ${detected})` : "(none found)";
+    const detectedHint = detected !== null ? chalk.dim(`(next: ${detected})`) : chalk.dim("(optional)");
 
     const numberInput = await p.text({
-      message: `Problem number ${detectedHint}`,
-      placeholder: detected !== null ? String(detected) : "e.g. 42 (leave blank for no prefix)",
+      message: `Problem # ${detectedHint}`,
+      placeholder: detected !== null ? String(detected) : "e.g. 42",
       initialValue: detected !== null ? String(detected) : "",
     });
     if (p.isCancel(numberInput)) { p.cancel("Cancelled."); process.exit(0); }
 
     const nameInput = await p.text({
       message: "Problem name",
-      placeholder: "e.g. Valid Sudoku (leave blank for 'untitled')",
+      placeholder: "e.g. Valid Sudoku (blank = untitled)",
       initialValue: "",
     });
     if (p.isCancel(nameInput)) { p.cancel("Cancelled."); process.exit(0); }
@@ -225,26 +215,13 @@ async function main() {
     outputPath = path.join(creationDir, filename);
   }
 
-  // ── Derive function/class name & prompt for custom override ──────────────
+  // ── Derive function/class name & optional LC number ─────────────────────
   const isClassTemplate = templateChoice === "class-design";
   const defaultFnName = (isClassTemplate && sig?.className) ? sig.className : (toCamelCase(rawName) || "solution");
-  const namePromptMsg = isClassTemplate ? "Class name (optional)" : "Function name (optional)";
-  const fnNameInput = await p.text({
-    message: namePromptMsg,
-    placeholder: defaultFnName,
-    initialValue: "",
+  const { fnName, lcNumber } = await promptFnAndLc({
+    isClassTemplate,
+    defaultName: defaultFnName,
   });
-  if (p.isCancel(fnNameInput)) { p.cancel("Cancelled."); process.exit(0); }
-  const fnName = (fnNameInput as string).trim() || defaultFnName;
-
-  // ── Optional LeetCode problem number ────────────────────────────────────
-  const lcNumberInput = await p.text({
-    message: "LeetCode question number (optional)",
-    placeholder: "e.g. 297 (leave blank for none)",
-    initialValue: "",
-  });
-  if (p.isCancel(lcNumberInput)) { p.cancel("Cancelled."); process.exit(0); }
-  const lcNumber = (lcNumberInput as string).trim();
 
   const chosen = TEMPLATES.find((t) => t.value === templateChoice)!;
   const content = chosen.fn(fnName, clipboardCasesStr, sig, lcNumber);
@@ -253,9 +230,9 @@ async function main() {
   if (fs.existsSync(outputPath)) {
     const stat = fs.statSync(outputPath);
     if (stat.size > 0) {
-      p.log.warn(`File already exists (${stat.size} bytes): ${path.relative(process.cwd(), outputPath)}`);
+      p.log.warn(`${chalk.yellow("Exists")} ${chalk.dim(`(${stat.size}B):`)} ${chalk.cyan(path.relative(process.cwd(), outputPath))}`);
       const overwrite = await p.confirm({
-        message: "Populate template and overwrite current file contents?",
+        message: "Overwrite existing file?",
         initialValue: true,
       });
       if (!overwrite || p.isCancel(overwrite)) {
@@ -281,7 +258,7 @@ async function main() {
   }
 
   const relativeOutput = path.relative(process.cwd(), outputPath);
-  p.outro(`  ✔ Populated & opened: ${relativeOutput}`);
+  p.outro(cliOutro("Created", relativeOutput));
 }
 
 main().catch((err) => {

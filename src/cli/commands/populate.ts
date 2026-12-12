@@ -2,6 +2,7 @@ import { execSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import * as p from "@clack/prompts";
+import chalk from "chalk";
 import {
   parseLeetCodeText,
   formatParsedCasesForTs,
@@ -12,6 +13,7 @@ import {
   StandardTestCase,
 } from "#cli/parser/index.js";
 import { findWorkspaceTsFiles } from "#cli/file-detector.js";
+import { cliBadge, cliOutro, formatQuickOption } from "./ui.js";
 
 /** Detect template type from target file content or fallback to parsed cases. */
 export function detectFileTemplate(fileContent: string, fallbackCases: ParsedResult[]): string {
@@ -162,7 +164,7 @@ async function main() {
   const targetDir = process.env.INIT_CWD || process.cwd();
   const argFile = process.argv[2];
 
-  p.intro("  ✦ Appending Testcases to Problem File  ");
+  p.intro(cliBadge("populate"));
 
   // Read Clipboard
   const rawClipboard = readClipboard();
@@ -179,7 +181,7 @@ async function main() {
     process.exit(0);
   }
 
-  p.log.info(`✔ Parsed ${parsed.length} testcase(s) from clipboard`);
+  p.log.info(`${chalk.cyan("Clipboard:")} ${chalk.bold(String(parsed.length))} case(s)`);
 
   // Target file resolution
   let outputPath = "";
@@ -208,14 +210,14 @@ async function main() {
       const selectOptions = [
         // Top-3 most recently modified files with numbered labels
         ...detectedFiles.slice(0, 3).map((f, i) => ({
-          label: `[${i + 1}] ${f.relativePath}${f.isInTargetDir ? "  📁" : ""}`,
+          label: formatQuickOption(i, f.relativePath, f.isInTargetDir),
           value: f.absolutePath,
         })),
-        { label: "✏️  Enter custom file path...", value: "custom" },
+        { label: chalk.dim("Enter custom file path..."), value: "custom" },
       ];
 
       const chosenFile = await p.select({
-        message: "Append testcases to:",
+        message: "Target file",
         initialValue: recentFile.absolutePath,
         options: selectOptions,
       });
@@ -265,7 +267,7 @@ async function main() {
   }
 
   const relativePath = path.relative(process.cwd(), outputPath);
-  p.outro(`  ✔ Appended ${parsed.length} testcase(s) into: ${relativePath}`);
+  p.outro(cliOutro(`Appended ${parsed.length} case(s) →`, relativePath));
 }
 
 main().catch((err) => {

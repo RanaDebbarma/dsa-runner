@@ -1,34 +1,32 @@
 import * as p from "@clack/prompts";
+import chalk from "chalk";
 import fs from "node:fs";
 import path from "node:path";
 import { toCamelCase } from "#cli/title-helper.js";
 import { TEMPLATES } from "#cli/templates/boilerplates.js";
-import {
-  buildTemplateInputs,
-  type ParsedResult,
-  type SignatureInfo,
-} from "#cli/parser/index.js";
+import { buildTemplateInputs } from "#cli/parser/index.js";
 import { findWorkspaceTsFiles, getWorkspaceRoot } from "#cli/file-detector.js";
 import { parseCliArgs, promptClipboardTemplate } from "./clipboard-prompt.js";
+import { cliBadge, cliOutro, formatQuickOption, promptFnAndLc, selectTemplate } from "./ui.js";
 
 async function main() {
   const targetDir = process.env.INIT_CWD || process.cwd();
   const { argFile, skipClipboard } = parseCliArgs(); // optional: dsa template practice.ts --no-clipboard
 
-  p.intro("  ✦ Write Template to File  ");
+  p.intro(cliBadge("template"));
 
   let outputPath = "";
 
   if (argFile) {
     outputPath = path.resolve(targetDir, argFile);
-    p.log.info(`Target: ${path.relative(process.cwd(), outputPath)}`);
+    p.log.info(`${chalk.dim("Target:")} ${chalk.cyan(path.relative(process.cwd(), outputPath))}`);
   } else {
     const wsRoot = getWorkspaceRoot(targetDir);
     const detectedFiles = findWorkspaceTsFiles(targetDir);
 
     const promptCustomPath = async (): Promise<string> => {
       const val = await p.text({
-        message: "Enter file path",
+        message: "File path",
         placeholder: "e.g. playground/practice/practice.ts",
       });
       if (p.isCancel(val) || !(val as string).trim()) {
@@ -46,14 +44,14 @@ async function main() {
       const topRecent = detectedFiles.slice(0, 3);
       const selectOptions = [
         ...topRecent.map((f, i) => ({
-          label: `[${i + 1}] ${f.relativePath}${f.isInTargetDir ? "  📁" : ""}`,
+          label: formatQuickOption(i, f.relativePath, f.isInTargetDir),
           value: f.absolutePath,
         })),
-        { label: "✏️   Enter a different file path...", value: "custom" },
+        { label: chalk.dim("Enter a different file path..."), value: "custom" },
       ];
 
       const chosen = await p.select({
-        message: "Write template to:",
+        message: "Target file",
         initialValue: recentFile.absolutePath,
         options: selectOptions,
       });
@@ -90,44 +88,27 @@ async function main() {
     await promptClipboardTemplate(skipClipboard);
 
   // ── Template selection ───────────────────────────────────────────────────
-  const templateChoice = await p.select({
-    message: "Template:",
-    initialValue: inferredTemplateType || "standard",
-    options: TEMPLATES.map((t) => ({ label: t.label, value: t.value })),
-  });
-  if (p.isCancel(templateChoice)) { p.cancel("Cancelled."); process.exit(0); }
+  const templateChoice = await selectTemplate(inferredTemplateType);
 
   if (parsedClipboard.length > 0 && inferredTemplateType && templateChoice !== inferredTemplateType) {
-    const built = buildTemplateInputs(parsedClipboard, templateChoice as string);
+    const built = buildTemplateInputs(parsedClipboard, templateChoice);
     clipboardCasesStr = built.casesStr;
     sig = built.sig;
   }
 
-  // ── Derive function/class name & prompt for custom override ──────────────
+  // ── Derive function/class name & optional LC number ─────────────────────
   const isClassTemplate = templateChoice === "class-design";
   const resolvedDefaultName = (isClassTemplate && sig?.className) ? sig.className : defaultFnName;
-  const namePromptMsg = isClassTemplate ? "Class name (optional)" : "Function name (optional)";
-  const fnNameInput = await p.text({
-    message: namePromptMsg,
-    placeholder: resolvedDefaultName,
-    initialValue: "",
+  const { fnName, lcNumber } = await promptFnAndLc({
+    isClassTemplate,
+    defaultName: resolvedDefaultName,
+    existingLcNumber,
   });
-  if (p.isCancel(fnNameInput)) { p.cancel("Cancelled."); process.exit(0); }
-  const fnName = (fnNameInput as string).trim() || resolvedDefaultName;
-
-  // ── Optional LeetCode problem number ────────────────────────────────────
-  const lcNumberInput = await p.text({
-    message: "LeetCode question number (optional)",
-    placeholder: existingLcNumber ? `current: ${existingLcNumber}` : "e.g. 297 (leave blank for none)",
-    initialValue: existingLcNumber,
-  });
-  if (p.isCancel(lcNumberInput)) { p.cancel("Cancelled."); process.exit(0); }
-  const lcNumber = (lcNumberInput as string).trim();
 
   // ── Overwrite confirmation ───────────────────────────────────────────────
   const stat = fs.statSync(outputPath);
   if (stat.size > 0) {
-    p.log.warn(`File has content (${stat.size} bytes) — will be overwritten`);
+    p.log.warn(`${chalk.yellow("Exists")} ${chalk.dim(`(${stat.size}B)`)} — will be overwritten`);
     const ok = await p.confirm({
       message: "Overwrite with new template?",
       initialValue: true,
@@ -150,7 +131,7 @@ async function main() {
     // ignore if code CLI not in PATH
   }
 
-  p.outro(`  ✔ Template written: ${path.relative(process.cwd(), outputPath)}`);
+  p.outro(cliOutro("Template written:", path.relative(process.cwd(), outputPath)));
 }
 
 main().catch((err) => {

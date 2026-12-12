@@ -306,13 +306,15 @@ export type TemplateFn = (
 
 export interface TemplateDefinition {
   label: string;
+  hint?: string;
   value: string;
   fn: TemplateFn;
 }
 
 export const TEMPLATES: readonly TemplateDefinition[] = [
   {
-    label: "Standard          (arrays, strings, math)",
+    label: "Standard",
+    hint: "arrays, strings, math",
     value: "standard",
     fn: getStandardTemplate,
   },
@@ -337,17 +339,20 @@ export const TEMPLATES: readonly TemplateDefinition[] = [
     fn: getGraphTemplate,
   },
   {
-    label: "Class Design      (MinStack, LRU Cache, etc.)",
+    label: "Class Design",
+    hint: "MinStack, LRU Cache, Trie",
     value: "class-design",
     fn: getClassDesignTemplate,
   },
   {
-    label: "Multi-Param Tree  (LCA, path problems)",
+    label: "Multi-Param Tree",
+    hint: "LCA, path problems",
     value: "multi-param-tree",
     fn: getMultiParamTreeTemplate,
   },
   {
-    label: "Compare           (multiple implementations)",
+    label: "Compare",
+    hint: "benchmark multiple implementations",
     value: "compare",
     fn: getCompareTemplate,
   },
