@@ -11,13 +11,20 @@ import { GraphNode, cloneGraph } from "#ds/graph.js";
  * Deep clones any value recursively.
  * Special-cases ListNodes, random-list Nodes, TreeNodes, and GraphNodes.
  */
-export function cloneValue(value: unknown): unknown {
+export function cloneValue(
+  value: unknown,
+  visited = new WeakMap<object, unknown>(),
+): unknown {
   if (value === null || value === undefined) {
     return value;
   }
 
+  if (typeof value === "object" && visited.has(value)) {
+    return visited.get(value);
+  }
+
   if (value instanceof ListNode) {
-    return cloneLinkedList(value);
+    return cloneLinkedList(value, visited);
   }
 
   if (value instanceof Node) {
@@ -25,15 +32,22 @@ export function cloneValue(value: unknown): unknown {
   }
 
   if (value instanceof TreeNode) {
-    return cloneBinaryTree(value);
+    return cloneBinaryTree(value, visited);
   }
 
   if (value instanceof GraphNode) {
-    return cloneGraph(value);
+    const copy = cloneGraph(value);
+    if (copy) visited.set(value, copy);
+    return copy;
   }
 
   if (Array.isArray(value)) {
-    return value.map(cloneValue);
+    const arr: unknown[] = [];
+    visited.set(value, arr);
+    for (let i = 0; i < value.length; i++) {
+      arr.push(cloneValue(value[i], visited));
+    }
+    return arr;
   }
 
   if (typeof value === "object") {

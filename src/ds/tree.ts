@@ -85,12 +85,17 @@ export function binaryTreeToArray(root: TreeNode | null): (number | null)[] {
 /**
  * Deep clones a binary tree.
  */
-export function cloneBinaryTree(root: TreeNode | null): TreeNode | null {
+export function cloneBinaryTree(
+  root: TreeNode | null,
+  visited = new WeakMap<object, unknown>(),
+): TreeNode | null {
   if (!root) return null;
+  if (visited.has(root)) return visited.get(root) as TreeNode;
 
   const copy = new TreeNode(root.val);
-  copy.left = cloneBinaryTree(root.left);
-  copy.right = cloneBinaryTree(root.right);
+  visited.set(root, copy);
+  copy.left = cloneBinaryTree(root.left, visited);
+  copy.right = cloneBinaryTree(root.right, visited);
 
   return copy;
 }

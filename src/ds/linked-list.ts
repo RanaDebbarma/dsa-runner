@@ -99,28 +99,34 @@ export function cyclicLinkedListToString(head: ListNode | null): string {
   return linkedListToString(head);
 }
 
-export function cloneLinkedList(head: ListNode | null): ListNode | null {
+export function cloneLinkedList(
+  head: ListNode | null,
+  visited = new WeakMap<object, unknown>(),
+): ListNode | null {
   if (!head) return null;
+  if (visited.has(head)) return visited.get(head) as ListNode;
 
-  // Map from original node → cloned node (handles both acyclic and cyclic)
+  // Map from original node → cloned node (handles acyclic, cyclic, and shared tails)
   const nodeMap = new Map<ListNode, ListNode>();
   let curr: ListNode | null = head;
 
-  // First pass: create all cloned nodes
+  // First pass: create all cloned nodes not already in visited
   while (curr) {
-    if (nodeMap.has(curr)) break; // cycle detected, stop
-    nodeMap.set(curr, new ListNode(curr.val));
+    if (nodeMap.has(curr) || visited.has(curr)) break;
+    const copy = new ListNode(curr.val);
+    nodeMap.set(curr, copy);
+    visited.set(curr, copy);
     curr = curr.next;
   }
 
-  // Second pass: wire up next pointers (including the cycle back-pointer)
+  // Second pass: wire up next pointers (including cycle back-pointer or shared tail)
   for (const [original, clone] of nodeMap) {
     if (original.next !== null) {
-      clone.next = nodeMap.get(original.next) ?? null;
+      clone.next = (visited.get(original.next) as ListNode | undefined) ?? nodeMap.get(original.next) ?? null;
     }
   }
 
-  return nodeMap.get(head) ?? null;
+  return (visited.get(head) as ListNode | undefined) ?? nodeMap.get(head) ?? null;
 }
 
 /**
