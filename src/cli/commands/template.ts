@@ -4,18 +4,16 @@ import path from "node:path";
 import { toCamelCase } from "#cli/title-helper.js";
 import { TEMPLATES } from "#cli/templates/boilerplates.js";
 import {
-  readClipboard,
-  parseLeetCodeText,
   buildTemplateInputs,
-  detectTemplateType,
-  ParsedResult,
-  SignatureInfo,
+  type ParsedResult,
+  type SignatureInfo,
 } from "#cli/parser/index.js";
 import { findWorkspaceTsFiles, getWorkspaceRoot } from "#cli/file-detector.js";
+import { parseCliArgs, promptClipboardTemplate } from "./clipboard-prompt.js";
 
 async function main() {
   const targetDir = process.env.INIT_CWD || process.cwd();
-  const argFile = process.argv[2]; // optional: pnpm template practice.ts
+  const { argFile, skipClipboard } = parseCliArgs(); // optional: dsa template practice.ts --no-clipboard
 
   p.intro("  ✦ Write Template to File  ");
 
@@ -88,30 +86,8 @@ async function main() {
   }
 
   // ── Check Clipboard for testcases & infer signature ──────────────────────
-  let clipboardCasesStr: string | undefined = undefined;
-  let sig: SignatureInfo | undefined = undefined;
-  let inferredTemplateType: string | undefined = undefined;
-  let parsedClipboard: ParsedResult[] = [];
-
-  const rawClipboard = readClipboard();
-  if (rawClipboard.trim()) {
-    parsedClipboard = parseLeetCodeText(rawClipboard);
-    if (parsedClipboard.length > 0) {
-      inferredTemplateType = detectTemplateType(parsedClipboard);
-      const built = buildTemplateInputs(parsedClipboard, inferredTemplateType);
-      clipboardCasesStr = built.casesStr;
-      sig = built.sig;
-      if (inferredTemplateType === "class-design") {
-        p.log.info(
-          `✔ Auto-filled ${parsedClipboard.length} class testcase(s) for ${sig.className || "Class"}`
-        );
-      } else {
-        p.log.info(
-          `✔ Auto-filled ${parsedClipboard.length} testcase(s) & inferred signature (${sig.paramsCode}): ${sig.returnType}`
-        );
-      }
-    }
-  }
+  let { clipboardCasesStr, sig, inferredTemplateType, parsedClipboard } =
+    await promptClipboardTemplate(skipClipboard);
 
   // ── Derive function/class name & prompt for custom override ──────────────
   const resolvedDefaultName = (inferredTemplateType === "class-design" && sig?.className) ? sig.className : defaultFnName;
