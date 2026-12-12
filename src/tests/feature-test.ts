@@ -20,6 +20,7 @@ import {
 import { createLinkedList, createCyclicLinkedList, ListNode } from "#ds/linked-list.js";
 import { createBinaryTree, TreeNode } from "#ds/tree.js";
 import { createGraph, cloneGraph } from "#ds/graph.js";
+import { DSU, DisjointSet } from "#ds/dsu.js";
 import {
   parseLeetCodeText,
   inferFunctionSignature,
@@ -754,4 +755,46 @@ runTests(makeBigArray, [
   { name: "Over threshold 10 (hidden badge)", input: [15], output: makeBigArray(15), hideBigOutput: 10 },
   { name: "Omit big output completely", input: [40], output: makeBigArray(40), hideBigOutput: "omit" },
 ]);
+
+// =============================================================================
+// § 21 — GENERIC DISJOINT SET UNION (DSU / DisjointSet)
+// =============================================================================
+section(21, "Generic Disjoint Set Union (DSU)");
+
+function numComponents(n: number, edges: [number, number][]): number {
+  const dsu = new DSU(n);
+  for (const [u, v] of edges) {
+    dsu.union(u, v);
+  }
+  return dsu.count;
+}
+
+runTests(numComponents, [
+  { name: "2 components", input: [5, [[0, 1], [1, 2], [3, 4]]], output: 2 },
+  { name: "1 component", input: [4, [[0, 1], [1, 2], [2, 3], [0, 3]]], output: 1 },
+]);
+
+const strDsu = new DisjointSet<string>(["a", "b", "c"]);
+strDsu.union("a", "b");
+strDsu.union("c", "d"); // auto-registers "d"
+if (
+  strDsu.connected("a", "b") &&
+  !strDsu.connected("a", "c") &&
+  !strDsu.connected("x", "y") &&
+  strDsu.getSize("a") === 2 &&
+  strDsu.getSize("x") === 0 &&
+  strDsu.count === 2 &&
+  strDsu.size === 4 &&
+  strDsu.groups().length === 2
+) {
+  strDsu.reset(3);
+  if (strDsu.count === 3 && strDsu.size === 3) {
+    console.log(chalk.green("✔ Generic DSU (numeric, string, lazy add, groups, reset) passed!"));
+  } else {
+    console.log(chalk.red("❌ Generic DSU reset() failed!"), { count: strDsu.count, size: strDsu.size });
+  }
+} else {
+  console.log(chalk.red("❌ Generic DSU assertions failed!"));
+}
+
 
