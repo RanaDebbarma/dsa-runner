@@ -4,9 +4,11 @@
   "description": "Zero-boilerplate TypeScript test runner, benchmark comparator, and ASCII visualizer for DSA and algorithmic problems",
   "type": "module",
   "license": "ISC",
+  "author": "Rana Debbarma",
   "files": [
     "dist",
-    "README.md"
+    "README.md",
+    "LICENSE"
   ],
   "bin": {
     "dsa": "./dist/cli/index.js"
@@ -63,7 +65,7 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
-    "prepublishOnly": "pnpm run build",
+    "prepublishOnly": "tsc -p tsconfig.build.json",
     "test": "pnpm run build && tsx src/tests/feature-test.ts",
     "new": "tsx src/cli/commands/new.ts",
     "populate": "tsx src/cli/commands/populate.ts",
