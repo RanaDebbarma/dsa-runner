@@ -1,3 +1,5 @@
+const GRAPH_NODE_BRAND = Symbol.for("dsa-runner.GraphNode");
+
 export class GraphNode {
   val: number;
   neighbors: GraphNode[];
@@ -12,7 +14,14 @@ export class GraphNode {
     this.val = val;
     this.neighbors = neighbors;
   }
+
+  /** Cross-module instance check so dual-loaded ESM/CJS copies still match `instanceof`. */
+  static [Symbol.hasInstance](value: unknown): boolean {
+    return typeof value === "object" && value !== null && GRAPH_NODE_BRAND in value;
+  }
 }
+
+Object.defineProperty(GraphNode.prototype, GRAPH_NODE_BRAND, { value: true });
 
 /**
  * Creates a graph from a standard LeetCode adjacency list representation.

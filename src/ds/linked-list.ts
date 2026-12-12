@@ -2,6 +2,9 @@
 // LINKED LIST UTILS
 // =========================
 
+const LIST_NODE_BRAND = Symbol.for("dsa-runner.ListNode");
+const RANDOM_NODE_BRAND = Symbol.for("dsa-runner.RandomListNode");
+
 export class ListNode {
   val: number;
   next: ListNode | null;
@@ -25,7 +28,14 @@ export class ListNode {
     }
     return null;
   }
+
+  /** Cross-module instance check so dual-loaded ESM/CJS copies still match `instanceof`. */
+  static [Symbol.hasInstance](value: unknown): boolean {
+    return typeof value === "object" && value !== null && LIST_NODE_BRAND in value;
+  }
 }
+
+Object.defineProperty(ListNode.prototype, LIST_NODE_BRAND, { value: true });
 
 export function createLinkedList(values: number[]): ListNode | null {
   const dummy = new ListNode();
@@ -164,7 +174,14 @@ export class Node {
     this.next = next;
     this.random = random;
   }
+
+  /** Cross-module instance check so dual-loaded ESM/CJS copies still match `instanceof`. */
+  static [Symbol.hasInstance](value: unknown): boolean {
+    return typeof value === "object" && value !== null && RANDOM_NODE_BRAND in value;
+  }
 }
+
+Object.defineProperty(Node.prototype, RANDOM_NODE_BRAND, { value: true });
 
 export function createRandomList(arr: [number, number | null][]): Node | null {
   if (arr.length === 0) return null;

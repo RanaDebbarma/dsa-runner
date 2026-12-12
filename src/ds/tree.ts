@@ -1,3 +1,5 @@
+const TREE_NODE_BRAND = Symbol.for("dsa-runner.TreeNode");
+
 export class TreeNode {
   val: number;
   left: TreeNode | null;
@@ -16,7 +18,14 @@ export class TreeNode {
     if (this.val === target) return this;
     return this.left?.find(target) ?? this.right?.find(target) ?? null;
   }
+
+  /** Cross-module instance check so dual-loaded ESM/CJS copies still match `instanceof`. */
+  static [Symbol.hasInstance](value: unknown): boolean {
+    return typeof value === "object" && value !== null && TREE_NODE_BRAND in value;
+  }
 }
+
+Object.defineProperty(TreeNode.prototype, TREE_NODE_BRAND, { value: true });
 
 /**
  * Creates a binary tree from a level-order (BFS) array representation.
