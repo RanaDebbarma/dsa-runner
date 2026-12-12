@@ -323,7 +323,7 @@ runClassTests(MinStack, [
 // =============================================================================
 // § 9 — 2D MATRIX GRID VISUALIZATION
 // =============================================================================
-section(9, "2D Matrix Grid Visualization (visualizeInput: true)");
+section(9, "2D Matrix Grid Visualization (showStringInput: false)");
 
 function numIslands(grid: string[][]): number {
   if (!grid.length) return 0;
@@ -357,7 +357,7 @@ runTests(numIslands, [
     ]],
     output: 3,
   }
-], { visualizeInput: true });
+], { showStringInput: false });
 
 // =============================================================================
 // § 10 — TREE NODE HIGHLIGHT VISUALIZATION (LCA)
