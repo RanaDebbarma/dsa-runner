@@ -18,7 +18,7 @@ switch (command) {
   default:
     console.log(
       [
-        "Usage: dsa-runner <command> [args]",
+        "Usage: dsa <command> [args]",
         "",
         "Commands:",
         "  new [file]       Scaffold a new problem file",

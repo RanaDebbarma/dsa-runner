@@ -44,10 +44,10 @@ bun add -d dsa-runner
 Copy the problem's example test cases to your clipboard from LeetCode/NeetCode, then run:
 
 ```bash
-npx dsa-runner new
+npx dsa new
 # or with pnpm / bun:
-pnpx dsa-runner new
-bunx dsa-runner new
+pnpm exec dsa new
+bunx dsa new
 ```
 
 The CLI detects your most recently modified folders, auto-increments the problem number, lets you pick a template (`Standard`, `Linked List`, `Binary Tree`, `Graph`, `Class Design`, etc.), and pre-fills your clipboard test cases.
@@ -56,9 +56,9 @@ The CLI detects your most recently modified folders, auto-increments the problem
 
 | Command | Purpose |
 |---|---|
-| `dsa-runner new [file]` | Scaffold a new problem file (auto-fills clipboard test cases if present) |
-| `dsa-runner template [file]` | Write or replace a boilerplate template in an existing file |
-| `dsa-runner populate [file]` | Append parsed clipboard test cases into an existing file |
+| `dsa new [file]` | Scaffold a new problem file (auto-fills clipboard test cases if present) |
+| `dsa template [file]` | Write or replace a boilerplate template in an existing file |
+| `dsa populate [file]` | Append parsed clipboard test cases into an existing file |
 
 ---
 
