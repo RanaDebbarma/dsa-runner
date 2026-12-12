@@ -1,0 +1,92 @@
+{
+  "name": "dsa-runner",
+  "version": "1.0.0",
+  "description": "Zero-boilerplate TypeScript test runner, benchmark comparator, and ASCII visualizer for DSA and algorithmic problems",
+  "type": "module",
+  "license": "ISC",
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "bin": {
+    "dsa-runner": "./dist/cli/index.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/runner/index.d.ts",
+      "default": "./dist/runner/index.js"
+    },
+    "./runner": {
+      "types": "./dist/runner/index.d.ts",
+      "default": "./dist/runner/index.js"
+    },
+    "./runner/*.js": {
+      "types": "./dist/runner/*.d.ts",
+      "default": "./dist/runner/*.js"
+    },
+    "./runner/*": {
+      "types": "./dist/runner/*.d.ts",
+      "default": "./dist/runner/*.js"
+    },
+    "./ds/*.js": {
+      "types": "./dist/ds/*.d.ts",
+      "default": "./dist/ds/*.js"
+    },
+    "./ds/*": {
+      "types": "./dist/ds/*.d.ts",
+      "default": "./dist/ds/*.js"
+    },
+    "./utils/*.js": {
+      "types": "./dist/utils/*.d.ts",
+      "default": "./dist/utils/*.js"
+    },
+    "./utils/*": {
+      "types": "./dist/utils/*.d.ts",
+      "default": "./dist/utils/*.js"
+    },
+    "./render/*.js": {
+      "types": "./dist/render/*.d.ts",
+      "default": "./dist/render/*.js"
+    },
+    "./render/*": {
+      "types": "./dist/render/*.d.ts",
+      "default": "./dist/render/*.js"
+    }
+  },
+  "imports": {
+    "#ds/*": "./dist/ds/*",
+    "#runner": "./dist/runner/index.js",
+    "#runner/*": "./dist/runner/*",
+    "#utils/*": "./dist/utils/*",
+    "#render/*": "./dist/render/*",
+    "#cli/*": "./dist/cli/*"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "prepublishOnly": "pnpm run build",
+    "test": "pnpm run build && tsx src/tests/feature-test.ts",
+    "new": "tsx src/cli/commands/new.ts",
+    "populate": "tsx src/cli/commands/populate.ts",
+    "template": "tsx src/cli/commands/template.ts"
+  },
+  "keywords": [
+    "dsa",
+    "leetcode",
+    "neetcode",
+    "test-runner",
+    "benchmark",
+    "typescript",
+    "visualizer"
+  ],
+  "dependencies": {
+    "@clack/prompts": "^1.7.0",
+    "chalk": "^5.6.2",
+    "jest-diff": "^30.4.1",
+    "pretty-format": "^30.4.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.0.0",
+    "tsx": "^4.22.5",
+    "typescript": "^5.8.2"
+  }
+}

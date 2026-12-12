@@ -1,0 +1,23 @@
+{
+  "compilerOptions": {
+    "strict": true,
+    "moduleDetection": "force",
+    "types": ["node"],
+    "moduleResolution": "NodeNext",
+    "module": "NodeNext",
+    "rootDir": "./src",
+    "outDir": "./dist",
+    "declaration": true,
+    "skipLibCheck": true,
+    "paths": {
+      "#ds/*": ["./src/ds/*"],
+      "#runner": ["./src/runner/index.ts"],
+      "#runner/*": ["./src/runner/*"],
+      "#utils/*": ["./src/utils/*"],
+      "#render/*": ["./src/render/*"],
+      "#cli/*": ["./src/cli/*"]
+    }
+  },
+  "include": ["src"],
+  "exclude": ["node_modules", "dist"]
+}
