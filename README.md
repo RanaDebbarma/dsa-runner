@@ -68,20 +68,24 @@ The CLI detects your most recently modified folders, auto-increments the problem
 `runTests` isolates each test via deep input cloning, captures `console.log()`, and renders results as side-by-side cards.
 
 ```typescript
-import { runTests } from "dsa-runner";
+import { runTests, type TestCase } from "dsa-runner";
 
-runTests(topKFrequent, [
+const cases: TestCase<typeof topKFrequent>[] = [
   { input: [[1, 2, 2, 3, 3, 3], 2], output: [2, 3] },
   { input: [[7, 7], 1], output: [7], unordered: true }, // per-test unordered
-], { unordered: true }); // or suite-wide
+];
+
+runTests(topKFrequent, cases, { unordered: true }); // or suite-wide
 ```
 
 For problems with multiple valid answers, use `anyOf` (note: unordered 2D primitive arrays, topological sorts, and longest palindromic substrings are already auto-detected by `smartCompare`):
 
 ```typescript
-runTests(longestPalindrome, [
+const cases: TestCase<typeof longestPalindrome>[] = [
   { input: ["babad"], output: "bab", anyOf: ["aba"] },
-]);
+];
+
+runTests(longestPalindrome, cases);
 ```
 
 ### Comparing Implementations (`runCompare` & `runTests([fn1, fn2])`)
@@ -151,10 +155,14 @@ With `visualizeInput: true` and `visualizeOutput: true` (both on by default):
 - **Binary Trees**: Top-down ASCII trees (highlights `p`, `q` subnodes automatically for LCA problems).
 - **Linked Lists**: Arrow chains (`1 → 2 → 3 → null`).
 - **Graphs**: Auto-renders `GraphNode`s, raw adjacency maps, and edge lists (with 2D spatial layouts for small graphs and directed/undirected detection via `isDirected` or parameter names like `prerequisites`).
-- **2D Grids & Planes**: Auto-detects `board`, `maze`, `binary`, `sudoku`, `numeric`, `chess`, or use `gridMode: "plane"` for `[x, y]` scatter plots. Use `gridMapping` for custom cell labels & colors:
+- **2D Grids & Planes**: Auto-detects `board`, `maze`, `binary`, `sudoku`, `numeric`, `chess`, or use `gridMode: "plane"` for `[x, y]` scatter plots. Use `gridMapping` for custom cell labels & colors, `forceGrid: true` to render 1D/small arrays as grids, and `rowLabels` / `colLabels` in `serializeForDisplay` / `matrixToString` to label rows and columns:
 
 ```typescript
-runTests(islandsAndTreasure, tests, {
+const cases: TestCase<typeof islandsAndTreasure>[] = [
+  // ...
+];
+
+runTests(islandsAndTreasure, cases, {
   gridMapping: {
     2147483647: { label: "INF", color: "#74b9ff" },
     [-1]: { label: "W", color: "#ff7675" },
@@ -168,7 +176,7 @@ runTests(islandsAndTreasure, tests, {
 ## Options Reference
 
 ### `TestOptions` (`runTests`)
-Individual test cases also accept `unordered`, `anyOf`, `isDirected`, `reverseEdges`, `gridMode`, `gridMapping`, `rawOutput`, `hideBigOutput`, `hideOutput`, `showOutput`, `visualizeOutput`, and `showStringInput`.
+Individual test cases also accept `unordered`, `anyOf`, `isDirected`, `reverseEdges`, `gridMode`, `gridMapping`, `forceGrid`, `rawOutput`, `hideBigOutput`, `hideOutput`, `showOutput`, `visualizeOutput`, and `showStringInput`.
 
 | Option | Default | Description |
 |---|---|---|
@@ -187,6 +195,7 @@ Individual test cases also accept `unordered`, `anyOf`, `isDirected`, `reverseEd
 | `reverseEdges` | `false` | Swaps `u ↔ v` in graph visualizations |
 | `gridMode` | `'auto'` | `'auto' \| 'board' \| 'maze' \| 'binary' \| 'sudoku' \| 'numeric' \| 'chess' \| 'plane' \| 'none'` |
 | `gridMapping` | `undefined` | Custom cell labels and hex/chalk colors |
+| `forceGrid` | `false` | Forces 1D primitive arrays and small/non-square 2D arrays to render as an ASCII grid |
 
 ### `CompareOptions` (`runCompare`)
 
