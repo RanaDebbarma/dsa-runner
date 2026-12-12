@@ -45,6 +45,7 @@ async function main() {
 
   let outputPath = "";
   let rawName = "";
+  let creationDir = targetDir;
 
   if (argFile) {
     // Direct file argument: `pnpm new practice.ts` or `pnpm new 5.my-problem.ts`
@@ -114,7 +115,6 @@ async function main() {
     if (p.isCancel(choice)) { p.cancel("Cancelled."); process.exit(0); }
 
     // ── Step 2: Determine creation dir or existing file ───────────────────
-    let creationDir = targetDir;
     let isExisting = false;
 
     if (typeof choice === "string" && choice.startsWith("dir:")) {
@@ -173,31 +173,8 @@ async function main() {
       const basename = path.basename(outputPath);
       rawName = basename.replace(/\.ts$/i, "").replace(/^\d+\./, "");
     } else {
-      // ── Create new file ────────────────────────────────────────────────
       const relFolder = path.relative(process.cwd(), creationDir).replace(/\\/g, "/") || ".";
       p.log.info(`Target directory: ${relFolder}`);
-
-      const detected = detectNextNumber(creationDir);
-      const detectedHint = detected !== null ? `(auto-detected: ${detected})` : "(none found)";
-
-      const numberInput = await p.text({
-        message: `Problem number ${detectedHint}`,
-        placeholder: detected !== null ? String(detected) : "e.g. 42 (leave blank for no prefix)",
-        initialValue: detected !== null ? String(detected) : "",
-      });
-      if (p.isCancel(numberInput)) { p.cancel("Cancelled."); process.exit(0); }
-
-      const nameInput = await p.text({
-        message: "Problem name",
-        placeholder: "e.g. Valid Sudoku (leave blank for 'untitled')",
-        initialValue: "",
-      });
-      if (p.isCancel(nameInput)) { p.cancel("Cancelled."); process.exit(0); }
-
-      rawName = (nameInput as string).trim() || "untitled";
-      const slug = titleFormat(rawName);
-      const filename = buildFilename(numberInput as string, slug);
-      outputPath = path.join(creationDir, filename);
     }
   }
 
@@ -205,28 +182,7 @@ async function main() {
   let { clipboardCasesStr, sig, inferredTemplateType, parsedClipboard } =
     await promptClipboardTemplate(skipClipboard);
 
-  // ── Derive function/class name & prompt for custom override ──────────────
-  const defaultFnName = (inferredTemplateType === "class-design" && sig?.className) ? sig.className : (toCamelCase(rawName) || "solution");
-  const namePromptMsg = inferredTemplateType === "class-design" ? "Class name (optional)" : "Function name (optional)";
-  const fnNameInput = await p.text({
-    message: namePromptMsg,
-    placeholder: defaultFnName,
-    initialValue: "",
-  });
-  if (p.isCancel(fnNameInput)) { p.cancel("Cancelled."); process.exit(0); }
-  const fnName = (fnNameInput as string).trim() || defaultFnName;
-
-  // ── Optional LeetCode problem number ────────────────────────────────────
-  const lcNumberInput = await p.text({
-    message: "LeetCode question number (optional)",
-    placeholder: "e.g. 297 (leave blank for none)",
-    initialValue: "",
-  });
-  if (p.isCancel(lcNumberInput)) { p.cancel("Cancelled."); process.exit(0); }
-  const lcNumber = (lcNumberInput as string).trim();
-
-
-  // ── Template selection ───────────────────────────────────────────────────
+  // ── Template selection (right after directory / clipboard) ───────────────
   const templateChoice = await p.select({
     message: "Select boilerplate template",
     initialValue: inferredTemplateType || "standard",
@@ -243,6 +199,52 @@ async function main() {
     clipboardCasesStr = built.casesStr;
     sig = built.sig;
   }
+
+  // ── Create new file: Problem number & name ───────────────────────────────
+  if (!outputPath) {
+    const detected = detectNextNumber(creationDir);
+    const detectedHint = detected !== null ? `(auto-detected: ${detected})` : "(none found)";
+
+    const numberInput = await p.text({
+      message: `Problem number ${detectedHint}`,
+      placeholder: detected !== null ? String(detected) : "e.g. 42 (leave blank for no prefix)",
+      initialValue: detected !== null ? String(detected) : "",
+    });
+    if (p.isCancel(numberInput)) { p.cancel("Cancelled."); process.exit(0); }
+
+    const nameInput = await p.text({
+      message: "Problem name",
+      placeholder: "e.g. Valid Sudoku (leave blank for 'untitled')",
+      initialValue: "",
+    });
+    if (p.isCancel(nameInput)) { p.cancel("Cancelled."); process.exit(0); }
+
+    rawName = (nameInput as string).trim() || "untitled";
+    const slug = titleFormat(rawName);
+    const filename = buildFilename(numberInput as string, slug);
+    outputPath = path.join(creationDir, filename);
+  }
+
+  // ── Derive function/class name & prompt for custom override ──────────────
+  const isClassTemplate = templateChoice === "class-design";
+  const defaultFnName = (isClassTemplate && sig?.className) ? sig.className : (toCamelCase(rawName) || "solution");
+  const namePromptMsg = isClassTemplate ? "Class name (optional)" : "Function name (optional)";
+  const fnNameInput = await p.text({
+    message: namePromptMsg,
+    placeholder: defaultFnName,
+    initialValue: "",
+  });
+  if (p.isCancel(fnNameInput)) { p.cancel("Cancelled."); process.exit(0); }
+  const fnName = (fnNameInput as string).trim() || defaultFnName;
+
+  // ── Optional LeetCode problem number ────────────────────────────────────
+  const lcNumberInput = await p.text({
+    message: "LeetCode question number (optional)",
+    placeholder: "e.g. 297 (leave blank for none)",
+    initialValue: "",
+  });
+  if (p.isCancel(lcNumberInput)) { p.cancel("Cancelled."); process.exit(0); }
+  const lcNumber = (lcNumberInput as string).trim();
 
   const chosen = TEMPLATES.find((t) => t.value === templateChoice)!;
   const content = chosen.fn(fnName, clipboardCasesStr, sig, lcNumber);

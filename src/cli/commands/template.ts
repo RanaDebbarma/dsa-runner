@@ -89,9 +89,24 @@ async function main() {
   let { clipboardCasesStr, sig, inferredTemplateType, parsedClipboard } =
     await promptClipboardTemplate(skipClipboard);
 
+  // ── Template selection ───────────────────────────────────────────────────
+  const templateChoice = await p.select({
+    message: "Template:",
+    initialValue: inferredTemplateType || "standard",
+    options: TEMPLATES.map((t) => ({ label: t.label, value: t.value })),
+  });
+  if (p.isCancel(templateChoice)) { p.cancel("Cancelled."); process.exit(0); }
+
+  if (parsedClipboard.length > 0 && inferredTemplateType && templateChoice !== inferredTemplateType) {
+    const built = buildTemplateInputs(parsedClipboard, templateChoice as string);
+    clipboardCasesStr = built.casesStr;
+    sig = built.sig;
+  }
+
   // ── Derive function/class name & prompt for custom override ──────────────
-  const resolvedDefaultName = (inferredTemplateType === "class-design" && sig?.className) ? sig.className : defaultFnName;
-  const namePromptMsg = inferredTemplateType === "class-design" ? "Class name (optional)" : "Function name (optional)";
+  const isClassTemplate = templateChoice === "class-design";
+  const resolvedDefaultName = (isClassTemplate && sig?.className) ? sig.className : defaultFnName;
+  const namePromptMsg = isClassTemplate ? "Class name (optional)" : "Function name (optional)";
   const fnNameInput = await p.text({
     message: namePromptMsg,
     placeholder: resolvedDefaultName,
@@ -108,21 +123,6 @@ async function main() {
   });
   if (p.isCancel(lcNumberInput)) { p.cancel("Cancelled."); process.exit(0); }
   const lcNumber = (lcNumberInput as string).trim();
-
-
-  // ── Template selection ───────────────────────────────────────────────────
-  const templateChoice = await p.select({
-    message: "Template:",
-    initialValue: inferredTemplateType || "standard",
-    options: TEMPLATES.map((t) => ({ label: t.label, value: t.value })),
-  });
-  if (p.isCancel(templateChoice)) { p.cancel("Cancelled."); process.exit(0); }
-
-  if (parsedClipboard.length > 0 && inferredTemplateType && templateChoice !== inferredTemplateType) {
-    const built = buildTemplateInputs(parsedClipboard, templateChoice as string);
-    clipboardCasesStr = built.casesStr;
-    sig = built.sig;
-  }
 
   // ── Overwrite confirmation ───────────────────────────────────────────────
   const stat = fs.statSync(outputPath);
