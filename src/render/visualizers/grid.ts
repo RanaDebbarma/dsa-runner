@@ -16,6 +16,8 @@ export type MatrixToStringOptions = {
   mode?: GridMode;
   cellFormatter?: (val: any, str: string, r: number, c: number, defaultFormatted: string) => string;
   gridMapping?: GridMapping;
+  rowLabels?: (string | number)[];
+  colLabels?: (string | number)[];
 };
 
 /**
@@ -283,15 +285,17 @@ export function colorMatrixCell(val: any, str: string, mode: Exclude<GridMode, "
  * Visualizes a 2D array / matrix grid or 1D string array (as rows) as an aligned ASCII table.
  */
 export function matrixToString(
-  rawMatrix: any[][] | string[],
+  rawMatrix: any[][] | string[] | (number | boolean | null | undefined)[],
   options?: MatrixToStringOptions | GridMode,
 ): string {
   if (!Array.isArray(rawMatrix) || rawMatrix.length === 0) return "[]";
 
-  // Normalize string[] into char[][]
+  // Normalize string[] into char[][], or 1D primitive array into a 1-row matrix
   const matrix: any[][] = typeof rawMatrix[0] === "string"
     ? (rawMatrix as string[]).map((row) => (typeof row === "string" ? row.split("") : row))
-    : (rawMatrix as any[][]);
+    : is1DPrimitiveArray(rawMatrix)
+      ? [rawMatrix]
+      : (rawMatrix as any[][]);
 
   if (!Array.isArray(matrix[0])) return JSON.stringify(rawMatrix);
 
@@ -306,7 +310,17 @@ export function matrixToString(
   const cols = Math.max(...matrix.map((r) => (Array.isArray(r) ? r.length : 0)));
   if (cols === 0) return "[]";
 
+  const rowLabels = optionsObj?.rowLabels;
+  const colLabels = optionsObj?.colLabels;
+
   const colWidths = Array(cols).fill(1);
+  if (colLabels) {
+    for (let c = 0; c < cols; c++) {
+      if (colLabels[c] !== undefined && colLabels[c] !== null) {
+        colWidths[c] = Math.max(colWidths[c], stripAnsi(String(colLabels[c])).length);
+      }
+    }
+  }
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
       const rawVal = matrix[r]?.[c];
@@ -315,11 +329,26 @@ export function matrixToString(
     }
   }
 
-  const topBorder = "┌" + colWidths.map((w) => "─".repeat(w + 2)).join("┬") + "┐";
-  const midBorder = "├" + colWidths.map((w) => "─".repeat(w + 2)).join("┼") + "┤";
-  const botBorder = "└" + colWidths.map((w) => "─".repeat(w + 2)).join("┴") + "┘";
+  const rowLabelWidth = rowLabels
+    ? Math.max(0, ...Array.from({ length: rows }, (_, r) =>
+        rowLabels[r] !== undefined && rowLabels[r] !== null ? stripAnsi(String(rowLabels[r])).length : 0,
+      ))
+    : 0;
+  const rowLabelPrefix = rowLabelWidth > 0 ? " ".repeat(rowLabelWidth + 1) : "";
 
-  const lines: string[] = [chalk.gray(topBorder)];
+  const topBorder = rowLabelPrefix + "┌" + colWidths.map((w) => "─".repeat(w + 2)).join("┬") + "┐";
+  const midBorder = rowLabelPrefix + "├" + colWidths.map((w) => "─".repeat(w + 2)).join("┼") + "┤";
+  const botBorder = rowLabelPrefix + "└" + colWidths.map((w) => "─".repeat(w + 2)).join("┴") + "┘";
+
+  const lines: string[] = [];
+  if (colLabels) {
+    const headerCells = colWidths.map((w, c) => {
+      const raw = colLabels[c] !== undefined && colLabels[c] !== null ? String(colLabels[c]) : "";
+      return ` ${chalk.gray(padVisible(raw, w))} `;
+    });
+    lines.push(rowLabelPrefix + " " + headerCells.join(" ") + " ");
+  }
+  lines.push(chalk.gray(topBorder));
 
   for (let r = 0; r < rows; r++) {
     const cells = [];
@@ -336,7 +365,10 @@ export function matrixToString(
       const paddedCell = padVisible(coloredCell, colWidths[c]);
       cells.push(` ${paddedCell} `);
     }
-    lines.push(chalk.gray("│") + cells.join(chalk.gray("│")) + chalk.gray("│"));
+    const rowPrefix = rowLabelWidth > 0
+      ? chalk.gray(padVisible(rowLabels?.[r] !== undefined && rowLabels?.[r] !== null ? String(rowLabels[r]) : "", rowLabelWidth)) + " "
+      : "";
+    lines.push(rowPrefix + chalk.gray("│") + cells.join(chalk.gray("│")) + chalk.gray("│"));
     if (r < rows - 1) {
       lines.push(chalk.gray(midBorder));
     }
@@ -344,6 +376,34 @@ export function matrixToString(
 
   lines.push(chalk.gray(botBorder));
   return lines.join("\n");
+}
+
+function isPrimitiveCell(cell: unknown): boolean {
+  return cell === null || cell === undefined || typeof cell !== "object";
+}
+
+/**
+ * Checks if a value is a non-empty 1D array of primitive cells.
+ */
+export function is1DPrimitiveArray(val: unknown): val is (string | number | boolean | null | undefined)[] {
+  return Array.isArray(val) && val.length > 0 && val.every(isPrimitiveCell);
+}
+
+/**
+ * Checks if a value can be rendered as a grid when `forceGrid` is enabled
+ * (any non-empty 1D primitive array or 2D array of primitive cells).
+ */
+export function isForceableGrid(val: unknown): val is any[][] | (string | number | boolean | null | undefined)[] {
+  if (!Array.isArray(val) || val.length === 0) return false;
+  if (is1DPrimitiveArray(val)) return true;
+  return val.every((row) => Array.isArray(row) && row.every(isPrimitiveCell));
+}
+
+/**
+ * Normalizes a forceable 1D or 2D grid into a 2D matrix (wrapping 1D arrays as a single row).
+ */
+export function normalizeGridMatrix(val: unknown): any[][] {
+  return is1DPrimitiveArray(val) ? [val] : (val as any[][]);
 }
 
 /**

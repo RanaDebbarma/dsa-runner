@@ -34,6 +34,7 @@ import { getMultiParamTreeTemplate } from "#cli/templates/boilerplates.js";
 import {
   matrixToString,
   isMatrixGrid,
+  serializeForDisplay,
   stripAnsi,
 } from "#render/display.js";
 
@@ -574,6 +575,46 @@ if (is4x4 && !isTriplets && !isRagged && !isIntervals) {
   console.log(chalk.green("✔ isMatrixGrid accurately distinguishes grids from triplets, intervals, and ragged arrays!"));
 } else {
   console.log(chalk.red("❌ isMatrixGrid classification failure:"), { is4x4, isTriplets, isRagged, isIntervals });
+}
+
+const forced1DNumeric = serializeForDisplay([0, 1, 2, 3], { gridMode: "numeric", forceGrid: true });
+const forced1DStrings = serializeForDisplay(["foo", "bar"], { forceGrid: true });
+const forcedSmall2D = serializeForDisplay([[1, 2, 3]], { gridMode: "numeric", forceGrid: true });
+const unforced1D = serializeForDisplay([0, 1, 2, 3], { gridMode: "numeric" });
+const noneForced1D = serializeForDisplay([0, 1, 2, 3], { gridMode: "none", forceGrid: true });
+const direct1DMatrix = matrixToString([0, 1, 2, 3], { mode: "numeric" });
+const labeledGrid = serializeForDisplay([0, 1, 2], {
+  gridMode: "numeric",
+  forceGrid: true,
+  rowLabels: ["dp"],
+  colLabels: ["a", "col1", "c"],
+});
+const labeledLines = labeledGrid.split("\n").map((l) => stripAnsi(l));
+
+if (
+  forced1DNumeric.includes("┌") &&
+  forced1DNumeric.includes("│") &&
+  forced1DStrings.includes("foo") &&
+  forced1DStrings.includes("bar") &&
+  forced1DStrings.includes("┌") &&
+  forcedSmall2D.includes("┌") &&
+  unforced1D === "[0,1,2,3]" &&
+  noneForced1D === "[0,1,2,3]" &&
+  direct1DMatrix.includes("┌") &&
+  labeledLines[0].includes("col1") &&
+  labeledLines[2].startsWith("dp │") &&
+  labeledLines.every((l) => l.length === labeledLines[0].length)
+) {
+  console.log(chalk.green("✔ forceGrid renders 1D & small 2D arrays as grids while respecting default/none modes!"));
+} else {
+  console.log(chalk.red("❌ forceGrid test failed!"), {
+    forced1DNumeric,
+    forced1DStrings,
+    forcedSmall2D,
+    unforced1D,
+    noneForced1D,
+    direct1DMatrix,
+  });
 }
 
 function dummyMatrix(grid: number[][]): number[][] {

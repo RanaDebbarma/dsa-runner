@@ -13,6 +13,8 @@ import {
   chessBoardsToString,
   matrixToString,
   isMatrixGrid,
+  isForceableGrid,
+  normalizeGridMatrix,
   GridMode,
   GridMapping,
 } from "#render/display.js";
@@ -206,6 +208,7 @@ export interface DiffOptions {
   visualizeOutput?: boolean;
   gridMode?: GridMode;
   gridMapping?: GridMapping;
+  forceGrid?: boolean;
 }
 
 /**
@@ -276,30 +279,36 @@ export function renderDiff(
 ): { expLine: string; gotLine: string; hint: string } {
   // Matrix Grid diff (only if visualizeOutput !== false and gridMode !== "none")
   if (options?.visualizeOutput !== false && options?.gridMode !== "none") {
-    const isExpGrid = isMatrixGrid(expected, options?.actualInput);
-    const isActGrid = isMatrixGrid(actual, options?.actualInput);
+    const isExpGrid = isMatrixGrid(expected, options?.actualInput) || Boolean(options?.forceGrid && isForceableGrid(expected));
+    const isActGrid = isMatrixGrid(actual, options?.actualInput) || Boolean(options?.forceGrid && isForceableGrid(actual));
 
     if (isExpGrid && isActGrid) {
       return renderMatrixDiff(
-        actual as any[][],
-        expected as any[][],
+        options?.forceGrid ? normalizeGridMatrix(actual) : (actual as any[][]),
+        options?.forceGrid ? normalizeGridMatrix(expected) : (expected as any[][]),
         options?.gridMode,
         options?.gridMapping,
       );
     }
     if (isExpGrid && !isActGrid) {
-      const expLine = matrixToString(expected as any[][], {
-        mode: options?.gridMode ?? "auto",
-        gridMapping: options?.gridMapping,
-      });
+      const expLine = matrixToString(
+        options?.forceGrid ? normalizeGridMatrix(expected) : (expected as any[][]),
+        {
+          mode: options?.gridMode ?? "auto",
+          gridMapping: options?.gridMapping,
+        },
+      );
       const { gotLine, hint } = renderDiff(actual, expected, { ...options, visualizeOutput: false });
       return { expLine, gotLine, hint };
     }
     if (!isExpGrid && isActGrid) {
-      const gotLine = matrixToString(actual as any[][], {
-        mode: options?.gridMode ?? "auto",
-        gridMapping: options?.gridMapping,
-      });
+      const gotLine = matrixToString(
+        options?.forceGrid ? normalizeGridMatrix(actual) : (actual as any[][]),
+        {
+          mode: options?.gridMode ?? "auto",
+          gridMapping: options?.gridMapping,
+        },
+      );
       const { expLine, hint } = renderDiff(actual, expected, { ...options, visualizeOutput: false });
       return { expLine, gotLine, hint };
     }

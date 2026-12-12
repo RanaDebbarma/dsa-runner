@@ -31,6 +31,8 @@ export type TestCase<F extends (...args: any[]) => any> = {
   gridMode?: GridMode;
   /** Custom mapping for matrix grid cell representation and color-coding. */
   gridMapping?: GridMapping;
+  /** When true, forces 1D primitive arrays and non-square/small 2D arrays to render as an ASCII grid. */
+  forceGrid?: boolean;
   /** When false, disables visual table/structure rendering for expected output and diff for this test case. Defaults to true. */
   visualizeOutput?: boolean;
   /** When false, hides the inline string representation of inputs for this test case. Defaults to the suite-level value. */
@@ -106,6 +108,8 @@ export type TestOptions<F extends (...args: any[]) => any = any> = BaseTestOptio
   gridMode?: GridMode;
   /** Custom mapping for matrix grid cell representation and color-coding. */
   gridMapping?: GridMapping;
+  /** When true, forces 1D primitive arrays and non-square/small 2D arrays to render as an ASCII grid. */
+  forceGrid?: boolean;
 };
 
 /** Alias for `TestOptions`. */
@@ -137,6 +141,8 @@ export type CompareOptions<F extends (...args: any[]) => any = any> = BaseTestOp
   gridMode?: GridMode;
   /** Custom mapping for matrix grid cell representation and color-coding. */
   gridMapping?: GridMapping;
+  /** When true, forces 1D primitive arrays and non-square/small 2D arrays to render as an ASCII grid. */
+  forceGrid?: boolean;
   /** Display format for relative speed comparison: `"multiplier"` (default), `"percent"`, `"none"`, or `false`. */
   compareFormat?: CompareFormat;
   /** Relative speed comparison mode: `"faster"` (default), `"slower"`, or `"baseline"`. */

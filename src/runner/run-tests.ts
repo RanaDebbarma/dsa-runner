@@ -56,6 +56,7 @@ export function runTests<F extends (...args: any[]) => any>(
   const suiteReverseEdges = typeof options === "object" ? options?.reverseEdges : undefined;
   const suiteGridMode = typeof options === "object" ? options?.gridMode : undefined;
   const suiteGridMapping = typeof options === "object" ? options?.gridMapping : undefined;
+  const suiteForceGrid = typeof options === "object" ? options?.forceGrid : undefined;
   const suiteRawOutput = typeof options === "object" ? (options?.rawOutput ?? options?.prettyOutput ?? false) : false;
   const suiteHideBigOutput = typeof options === "object"
     ? (options?.hideBigOutput ?? options?.hideLargeOutput ?? false)
@@ -116,6 +117,7 @@ export function runTests<F extends (...args: any[]) => any>(
     const shouldVisualizeOutput = test.visualizeOutput ?? visualizeOutput;
     const effectiveGridMode = test.gridMode ?? suiteGridMode;
     const effectiveGridMapping = test.gridMapping ?? suiteGridMapping;
+    const effectiveForceGrid = test.forceGrid ?? suiteForceGrid;
     const effectiveRawOutput = testRawOutput ?? testPrettyOutput ?? suiteRawOutput;
     const effectiveHideBigOutput = testHideBigOutput ?? testHideLargeOutput ?? suiteHideBigOutput;
     const effectiveHideOutput = testHideOutput ?? suiteHideOutput;
@@ -167,6 +169,7 @@ export function runTests<F extends (...args: any[]) => any>(
         effectiveHideBigOutput,
         effectiveHideOutput,
         effectiveShowOutput,
+        effectiveForceGrid,
       );
     });
 

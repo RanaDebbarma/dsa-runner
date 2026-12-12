@@ -253,8 +253,9 @@ export function renderResultBlock(
   hideBigOutput: boolean | number | "omit" = false,
   hideOutput: boolean | "omit" = false,
   showOutput: boolean = true,
+  forceGrid?: boolean,
 ): void {
-  const displayOpts = { actualInput, visualizeOutput, gridMode, gridMapping };
+  const displayOpts = { actualInput, visualizeOutput, gridMode, gridMapping, forceGrid };
   const isRaw = Boolean(rawOutput);
   const breakLength = typeof rawOutput === "number" ? rawOutput : 40;
 

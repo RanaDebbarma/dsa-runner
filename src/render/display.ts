@@ -4,7 +4,7 @@ import { TreeNode, binaryTreeToArray } from "#ds/tree.js";
 import { GraphNode, graphToAdjList } from "#ds/graph.js";
 
 import { treeToString } from "./visualizers/tree.js";
-import { matrixToString, isChessBoard, isChessBoardList, chessBoardsToString, isMatrixGrid, stripAnsi, GridMode, GridMapping } from "./visualizers/grid.js";
+import { matrixToString, isChessBoard, isChessBoardList, chessBoardsToString, isMatrixGrid, isForceableGrid, normalizeGridMatrix, stripAnsi, GridMode, GridMapping } from "./visualizers/grid.js";
 import { planeToString, isPointList } from "./visualizers/plane.js";
 import { graphToString, edgeListStringGraphToString, isStringEdgeList, isAdjacencyMap, adjMapToString } from "./visualizers/graph/index.js";
 
@@ -98,6 +98,12 @@ export interface DisplayOptions {
   visualizeOutput?: boolean;
   gridMode?: GridMode;
   gridMapping?: GridMapping;
+  /** When true, forces 1D primitive arrays and non-square/small 2D arrays to render as an ASCII grid. */
+  forceGrid?: boolean;
+  /** Optional labels for each row when rendering as a grid. */
+  rowLabels?: (string | number)[];
+  /** Optional labels for each column when rendering as a grid. */
+  colLabels?: (string | number)[];
 }
 
 /**
@@ -130,15 +136,18 @@ export function serializeForDisplay(value: unknown, options?: DisplayOptions): s
     return planeToString(value);
   }
 
-  // Render true 2D matrix grid as ASCII table
+  // Render true 2D matrix grid (or forced 1D/2D grid) as ASCII table
   if (
     options?.visualizeOutput !== false &&
     options?.gridMode !== "none" &&
-    isMatrixGrid(value, options?.actualInput)
+    (isMatrixGrid(value, options?.actualInput) || (options?.forceGrid && isForceableGrid(value)))
   ) {
-    return matrixToString(value, {
+    const gridMatrix = options?.forceGrid ? normalizeGridMatrix(value) : (value as any[][]);
+    return matrixToString(gridMatrix, {
       mode: options?.gridMode ?? "auto",
       gridMapping: options?.gridMapping,
+      rowLabels: options?.rowLabels,
+      colLabels: options?.colLabels,
     });
   }
 
