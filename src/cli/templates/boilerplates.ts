@@ -25,7 +25,7 @@ export function getStandardTemplate(
   const retVal = sig?.defaultReturn || "0";
   const comment = formatLcComment(lcNumber);
 
-  return `import { runTests, TestCase } from "#runner";
+  return `import { runTests, type TestCase } from "dsa-runner";
 
 ${comment}function ${fnName}(${params}): ${retType} {
   return ${retVal};
@@ -57,8 +57,8 @@ export function getLinkedListTemplate(
   const retVal = sig?.defaultReturn || "head";
   const comment = formatLcComment(lcNumber);
 
-  return `import { runTests, TestCase } from "#runner";
-import { createLinkedList, ListNode } from "#ds/linked-list.js";
+  return `import { runTests, type TestCase } from "dsa-runner";
+import { createLinkedList, ListNode } from "dsa-runner/ds/linked-list";
 
 ${comment}function ${fnName}(${params}): ${retType} {
   return ${retVal};
@@ -87,8 +87,8 @@ export function getCyclicLinkedListTemplate(
   { input: [createCyclicLinkedList([1, 2], 0)],        output: true },
   { input: [createCyclicLinkedList([1], -1)],           output: false },`;
 
-  return `import { runTests, TestCase } from "#runner";
-import { createCyclicLinkedList, ListNode } from "#ds/linked-list.js";
+  return `import { runTests, type TestCase } from "dsa-runner";
+import { createCyclicLinkedList, ListNode } from "dsa-runner/ds/linked-list";
 
 ${comment}function ${fnName}(head: ListNode | null): boolean {
   return false;
@@ -123,8 +123,8 @@ export function getBinaryTreeTemplate(
   const retVal = sig?.defaultReturn || "root";
   const comment = formatLcComment(lcNumber);
 
-  return `import { runTests, TestCase } from "#runner";
-import { createBinaryTree, TreeNode } from "#ds/tree.js";
+  return `import { runTests, type TestCase } from "dsa-runner";
+import { createBinaryTree, TreeNode } from "dsa-runner/ds/tree";
 
 ${comment}function ${fnName}(${params}): ${retType} {
   return ${retVal};
@@ -159,8 +159,8 @@ export function getGraphTemplate(
   const retVal = sig?.defaultReturn || "node";
   const comment = formatLcComment(lcNumber);
 
-  return `import { runTests, TestCase } from "#runner";
-import { createGraph, GraphNode } from "#ds/graph.js";
+  return `import { runTests, type TestCase } from "dsa-runner";
+import { createGraph, GraphNode } from "dsa-runner/ds/graph";
 
 ${comment}function ${fnName}(${params}): ${retType} {
   return ${retVal};
@@ -199,7 +199,7 @@ export function getClassDesignTemplate(
   },`;
   const comment = formatLcComment(lcNumber);
 
-  return `import { runClassTests } from "#runner";
+  return `import { runClassTests } from "dsa-runner";
 
 ${comment}class ${className} {
 ${classBody}
@@ -240,8 +240,8 @@ export function getMultiParamTreeTemplate(
     output: tree1.find(6),
   },`;
 
-  return `import { runTests, TestCase } from "#runner";
-import { createBinaryTree, TreeNode } from "#ds/tree.js";
+  return `import { runTests, type TestCase } from "dsa-runner";
+import { createBinaryTree, TreeNode } from "dsa-runner/ds/tree";
 
 ${comment}function ${fnName}(${params}): ${retType} {
   return ${retVal};
@@ -273,7 +273,7 @@ export function getCompareTemplate(
   const BF  = `${fnName}_BF`;
   const OPT = `${fnName}_OPT`;
 
-  return `import { runCompare, runTests, TestCase } from "#runner";
+  return `import { runCompare, runTests, type TestCase } from "dsa-runner";
 
 ${comment}// Brute-Force
 function ${BF}(${params}): ${retType} {

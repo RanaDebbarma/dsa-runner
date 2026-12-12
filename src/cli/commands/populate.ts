@@ -16,7 +16,7 @@ import { findWorkspaceTsFiles } from "#cli/file-detector.js";
 /** Detect template type from target file content or fallback to parsed cases. */
 export function detectFileTemplate(fileContent: string, fallbackCases: ParsedResult[]): string {
   if (fileContent.includes("runClassTests")) return "class-design";
-  if (fileContent.includes("createBinaryTree") || fileContent.includes("#ds/tree.js")) {
+  if (fileContent.includes("createBinaryTree") || fileContent.includes("#ds/tree.js") || fileContent.includes("dsa-runner/ds/tree")) {
     const isMultiParamTree =
       fileContent.includes(".find(") ||
       /\bconst\s+tree\d+\s*=/.test(fileContent) ||
@@ -24,8 +24,8 @@ export function detectFileTemplate(fileContent: string, fallbackCases: ParsedRes
     return isMultiParamTree ? "multi-param-tree" : "binary-tree";
   }
   if (fileContent.includes("createCyclicLinkedList")) return "cyclic-linked-list";
-  if (fileContent.includes("createLinkedList") || fileContent.includes("#ds/linked-list.js")) return "linked-list";
-  if (fileContent.includes("createGraph") || fileContent.includes("#ds/graph.js")) return "graph";
+  if (fileContent.includes("createLinkedList") || fileContent.includes("#ds/linked-list.js") || fileContent.includes("dsa-runner/ds/linked-list")) return "linked-list";
+  if (fileContent.includes("createGraph") || fileContent.includes("#ds/graph.js") || fileContent.includes("dsa-runner/ds/graph")) return "graph";
   if (fileContent.includes("runCompare")) return "compare";
 
   return detectTemplateType(fallbackCases);
