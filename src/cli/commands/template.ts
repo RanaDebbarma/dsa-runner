@@ -19,7 +19,6 @@ async function main() {
 
   if (argFile) {
     outputPath = path.resolve(targetDir, argFile);
-    p.log.info(`${chalk.dim("Target:")} ${chalk.cyan(path.relative(process.cwd(), outputPath))}`);
   } else {
     const wsRoot = getWorkspaceRoot(targetDir);
     const detectedFiles = findWorkspaceTsFiles(targetDir);
@@ -108,9 +107,8 @@ async function main() {
   // ── Overwrite confirmation ───────────────────────────────────────────────
   const stat = fs.statSync(outputPath);
   if (stat.size > 0) {
-    p.log.warn(`${chalk.yellow("Exists")} ${chalk.dim(`(${stat.size}B)`)} — will be overwritten`);
     const ok = await p.confirm({
-      message: "Overwrite with new template?",
+      message: `Overwrite existing file ${chalk.dim(`(${stat.size}B)`)}?`,
       initialValue: true,
     });
     if (!ok || p.isCancel(ok)) {

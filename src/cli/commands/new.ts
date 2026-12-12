@@ -46,11 +46,10 @@ async function main() {
   let creationDir = targetDir;
 
   if (argFile) {
-    // Direct file argument: `pnpm new practice.ts` or `pnpm new 5.my-problem.ts`
+    // Direct file argument: `dsa new practice.ts` or `dsa new 5.my-problem.ts`
     outputPath = path.resolve(targetDir, argFile);
     const basename = path.basename(outputPath);
     rawName = basename.replace(/\.ts$/i, "").replace(/^\d+\./, "");
-    p.log.info(`${chalk.dim("Target:")} ${chalk.cyan(path.relative(process.cwd(), outputPath))}`);
   } else {
     const wsRoot = getWorkspaceRoot(targetDir);
     const isAtRoot = path.resolve(targetDir).toLowerCase() === wsRoot.toLowerCase();
@@ -170,9 +169,6 @@ async function main() {
 
       const basename = path.basename(outputPath);
       rawName = basename.replace(/\.ts$/i, "").replace(/^\d+\./, "");
-    } else {
-      const relFolder = path.relative(process.cwd(), creationDir).replace(/\\/g, "/") || ".";
-      p.log.info(`${chalk.dim("Dir:")} ${chalk.cyan(relFolder)}`);
     }
   }
 
@@ -230,9 +226,9 @@ async function main() {
   if (fs.existsSync(outputPath)) {
     const stat = fs.statSync(outputPath);
     if (stat.size > 0) {
-      p.log.warn(`${chalk.yellow("Exists")} ${chalk.dim(`(${stat.size}B):`)} ${chalk.cyan(path.relative(process.cwd(), outputPath))}`);
+      const relOut = chalk.cyan(path.relative(process.cwd(), outputPath));
       const overwrite = await p.confirm({
-        message: "Overwrite existing file?",
+        message: `Overwrite ${relOut} ${chalk.dim(`(${stat.size}B)`)}?`,
         initialValue: true,
       });
       if (!overwrite || p.isCancel(overwrite)) {

@@ -44,16 +44,14 @@ export async function promptClipboardTemplate(
   const inferredTemplateType = detectTemplateType(parsedClipboard);
   const built = buildTemplateInputs(parsedClipboard, inferredTemplateType);
 
-  const count = chalk.bold(String(parsedClipboard.length));
-  const summary =
+  const count = chalk.bold(`${parsedClipboard.length} case(s)`);
+  const sigText =
     inferredTemplateType === "class-design"
-      ? `${chalk.cyan("Clipboard:")} ${count} class case(s) ${chalk.dim("·")} ${chalk.yellow(built.sig.className || "Class")}`
-      : `${chalk.cyan("Clipboard:")} ${count} case(s) ${chalk.dim("·")} ${chalk.yellow(`(${built.sig.paramsCode}) => ${built.sig.returnType}`)}`;
-
-  p.log.info(summary);
+      ? chalk.yellow(built.sig.className || "Class")
+      : chalk.yellow(`(${built.sig.paramsCode}) => ${built.sig.returnType}`);
 
   const useClipboard = await p.confirm({
-    message: `Use clipboard? ${chalk.dim("(No = defaults)")}`,
+    message: `Use clipboard? ${chalk.dim("·")} ${count} ${chalk.dim("·")} ${sigText}`,
     initialValue: true,
   });
   if (p.isCancel(useClipboard)) {
