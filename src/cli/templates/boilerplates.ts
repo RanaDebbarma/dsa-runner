@@ -25,15 +25,17 @@ export function getStandardTemplate(
   const retVal = sig?.defaultReturn || "0";
   const comment = formatLcComment(lcNumber);
 
-  return `import { runTests } from "#runner";
+  return `import { runTests, TestCase } from "#runner";
 
 ${comment}function ${fnName}(${params}): ${retType} {
   return ${retVal};
 }
 
-runTests(${fnName}, [
+const cases: TestCase<typeof ${fnName}>[] = [
 ${cases}
-]);
+];
+
+runTests(${fnName}, cases);
 `;
 }
 
@@ -55,7 +57,7 @@ export function getLinkedListTemplate(
   const retVal = sig?.defaultReturn || "head";
   const comment = formatLcComment(lcNumber);
 
-  return `import { runTests } from "#runner";
+  return `import { runTests, TestCase } from "#runner";
 import { createLinkedList, ListNode } from "#ds/linked-list.js";
 
 ${comment}function ${fnName}(${params}): ${retType} {
@@ -63,9 +65,11 @@ ${comment}function ${fnName}(${params}): ${retType} {
 }
 
 // Note: smartCompare automatically compares Linked Lists recursively!
-runTests(${fnName}, [
+const cases: TestCase<typeof ${fnName}>[] = [
 ${cases}
-]);
+];
+
+runTests(${fnName}, cases);
 `;
 }
 
@@ -78,7 +82,7 @@ export function getCyclicLinkedListTemplate(
 ): string {
   const comment = formatLcComment(lcNumber);
 
-  return `import { runTests } from "#runner";
+  return `import { runTests, TestCase } from "#runner";
 import { createCyclicLinkedList, ListNode } from "#ds/linked-list.js";
 
 ${comment}function ${fnName}(head: ListNode | null): boolean {
@@ -88,11 +92,13 @@ ${comment}function ${fnName}(head: ListNode | null): boolean {
 // createCyclicLinkedList(values, pos):
 //   pos = 0-based index where the tail connects back to  (-1 = no cycle)
 // e.g. [3,2,0,-4] with pos=1 → tail (-4) points back to node at index 1 (value 2)
-runTests(${fnName}, [
+const cases: TestCase<typeof ${fnName}>[] = [
   { input: [createCyclicLinkedList([3, 2, 0, -4], 1)], output: true },
   { input: [createCyclicLinkedList([1, 2], 0)],        output: true },
   { input: [createCyclicLinkedList([1], -1)],           output: false },
-]);
+];
+
+runTests(${fnName}, cases);
 `;
 }
 
@@ -114,7 +120,7 @@ export function getBinaryTreeTemplate(
   const retVal = sig?.defaultReturn || "root";
   const comment = formatLcComment(lcNumber);
 
-  return `import { runTests } from "#runner";
+  return `import { runTests, TestCase } from "#runner";
 import { createBinaryTree, TreeNode } from "#ds/tree.js";
 
 ${comment}function ${fnName}(${params}): ${retType} {
@@ -122,9 +128,11 @@ ${comment}function ${fnName}(${params}): ${retType} {
 }
 
 // Note: smartCompare automatically compares Binary Trees recursively!
-runTests(${fnName}, [
+const cases: TestCase<typeof ${fnName}>[] = [
 ${cases}
-]);
+];
+
+runTests(${fnName}, cases);
 `;
 }
 
@@ -148,7 +156,7 @@ export function getGraphTemplate(
   const retVal = sig?.defaultReturn || "node";
   const comment = formatLcComment(lcNumber);
 
-  return `import { runTests } from "#runner";
+  return `import { runTests, TestCase } from "#runner";
 import { createGraph, GraphNode } from "#ds/graph.js";
 
 ${comment}function ${fnName}(${params}): ${retType} {
@@ -156,9 +164,11 @@ ${comment}function ${fnName}(${params}): ${retType} {
 }
 
 // Note: smartCompare automatically handles cycles and compares Graph structures!
-runTests(${fnName}, [
+const cases: TestCase<typeof ${fnName}>[] = [
 ${cases}
-]);
+];
+
+runTests(${fnName}, cases);
 `;
 }
 
@@ -207,7 +217,7 @@ export function getMultiParamTreeTemplate(
 ): string {
   const comment = formatLcComment(lcNumber);
 
-  return `import { runTests } from "#runner";
+  return `import { runTests, TestCase } from "#runner";
 import { createBinaryTree, TreeNode } from "#ds/tree.js";
 
 ${comment}function ${fnName}(
@@ -223,12 +233,14 @@ ${comment}function ${fnName}(
 // visualizeInput renders the full tree with p and q highlighted in color.
 const tree1 = createBinaryTree([6, 2, 8, 0, 4, 7, 9, null, null, 3, 5])!;
 
-runTests(${fnName}, [
+const cases: TestCase<typeof ${fnName}>[] = [
   {
     input: [tree1, tree1.find(2), tree1.find(8)],
     output: tree1.find(6),
   },
-], { visualizeInput: true });
+];
+
+runTests(${fnName}, cases, { visualizeInput: true });
 `;
 }
 
