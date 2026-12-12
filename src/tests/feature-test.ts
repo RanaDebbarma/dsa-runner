@@ -25,7 +25,12 @@ import {
   parseLeetCodeText,
   inferFunctionSignature,
   formatParsedCasesForTs,
+  formatMultiParamTreeCases,
+  buildTemplateInputs,
+  detectTemplateType,
+  StandardTestCase,
 } from "#cli/parser/index.js";
+import { getMultiParamTreeTemplate } from "#cli/templates/boilerplates.js";
 import {
   matrixToString,
   isMatrixGrid,
@@ -777,7 +782,7 @@ runTests(numComponents, [
 const strDsu = new DisjointSet<string>(["a", "b", "c"]);
 strDsu.union("a", "b");
 strDsu.union("c", "d"); // auto-registers "d"
-if (
+const strDsuOk =
   strDsu.connected("a", "b") &&
   !strDsu.connected("a", "c") &&
   !strDsu.connected("x", "y") &&
@@ -785,16 +790,87 @@ if (
   strDsu.getSize("x") === 0 &&
   strDsu.count === 2 &&
   strDsu.size === 4 &&
-  strDsu.groups().length === 2
-) {
+  strDsu.groups().length === 2;
+
+if (strDsuOk) {
   strDsu.reset(3);
-  if (strDsu.count === 3 && strDsu.size === 3) {
+  if (Number(strDsu.count) === 3 && Number(strDsu.size) === 3) {
     console.log(chalk.green("✔ Generic DSU (numeric, string, lazy add, groups, reset) passed!"));
   } else {
     console.log(chalk.red("❌ Generic DSU reset() failed!"), { count: strDsu.count, size: strDsu.size });
   }
 } else {
   console.log(chalk.red("❌ Generic DSU assertions failed!"));
+}
+
+// =============================================================================
+// § 22 — MULTI-CASE PARSING & MULTI-PARAM TREE TEMPLATE / POPULATE
+// =============================================================================
+section(22, "Multi-Case Parsing & Multi-Param Tree Template / Populate");
+
+const lcaNoHeadersClipboard = `
+Input: root = [3,5,1,6,2,0,8,null,null,7,4], p = 5, q = 1
+Output: 3
+Explanation: The LCA of nodes 5 and 1 is 3.
+
+Input: root = [3,5,1,6,2,0,8,null,null,7,4], p = 5, q = 4
+Output: 5
+
+Input: root = [1,2], p = 1, q = 2
+Output: 1
+Constraints:
+The number of nodes in the tree is in the range [2, 10^5].
+`;
+
+const parsedLca = parseLeetCodeText(lcaNoHeadersClipboard);
+const lcaTemplateType = detectTemplateType(parsedLca);
+const lcaBuilt = buildTemplateInputs(parsedLca, lcaTemplateType);
+const lcaFile = getMultiParamTreeTemplate("lowestCommonAncestor", lcaBuilt.casesStr, lcaBuilt.sig, "236");
+
+const populateLca = formatMultiParamTreeCases(parsedLca as StandardTestCase[], {
+  startTreeIndex: 2,
+  paramTypes: ["TreeNode | null", "TreeNode | null", "TreeNode | null"],
+  returnType: "TreeNode | null",
+});
+
+const mergeListsFormatted = formatParsedCasesForTs(
+  parseLeetCodeText(`
+Case 1
+Input: list1 = [1,2,4], list2 = [1,3,4]
+Output: [1,1,2,3,4,4]
+Case 2
+Input: list1 = [], list2 = []
+Output: []
+`),
+  "linked-list",
+  { paramTypes: ["ListNode | null", "ListNode | null"], returnType: "ListNode | null" },
+);
+
+if (
+  parsedLca.length === 3 &&
+  lcaTemplateType === "multi-param-tree" &&
+  lcaBuilt.sig.paramsCode === "root: TreeNode | null, p: TreeNode | null, q: TreeNode | null" &&
+  lcaBuilt.sig.returnType === "TreeNode | null" &&
+  lcaFile.includes("const tree1 = createBinaryTree([3, 5, 1, 6, 2, 0, 8, null, null, 7, 4])!;") &&
+  lcaFile.includes("const tree2 = createBinaryTree([3, 5, 1, 6, 2, 0, 8, null, null, 7, 4])!;") &&
+  lcaFile.includes("const tree3 = createBinaryTree([1, 2])!;") &&
+  lcaFile.includes("input: [tree1, tree1.find(5), tree1.find(1)]") &&
+  lcaFile.includes("output: tree3.find(1)") &&
+  populateLca.declarations.includes("const tree2 =") &&
+  populateLca.declarations.includes("const tree4 =") &&
+  populateLca.cases.includes("tree4.find(1)") &&
+  mergeListsFormatted.includes("createLinkedList([1, 2, 4]), createLinkedList([1, 3, 4])")
+) {
+  console.log(chalk.green("✔ Multi-case parsing & multi-param-tree template/populate passed!"));
+} else {
+  console.log(chalk.red("❌ Multi-case / multi-param-tree assertions failed!"), {
+    parsedLen: parsedLca.length,
+    lcaTemplateType,
+    sig: lcaBuilt.sig,
+    populateLca,
+    mergeListsFormatted,
+  });
+  process.exitCode = 1;
 }
 
 

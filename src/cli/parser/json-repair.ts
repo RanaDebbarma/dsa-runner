@@ -216,3 +216,30 @@ export function extractTopLevelJsonArrays(text: string): any[] {
 
   return results;
 }
+
+/**
+ * Splits LeetCode/NeetCode clipboard text into individual example/test-case blocks.
+ * Handles `Example N:`, `Case N:`, `Testcase N:`, and multiple `Input:` sections
+ * without explicit example headers.
+ */
+export function splitExampleBlocks(text: string): string[] {
+  const headerBlocks = text
+    .split(/(?:Example\s+\d+:?|Case\s+\d+:?|Testcase\s+\d+:?)/i)
+    .filter((b) => b.trim());
+
+  const blocks = headerBlocks.length > 0 ? headerBlocks : [text];
+  const result: string[] = [];
+
+  for (const block of blocks) {
+    const subBlocks = block
+      .split(/(?=(?:^|\n)\s*Input(?:\s*:|\s*\n))/i)
+      .filter((b) => b.trim());
+    if (subBlocks.length > 1) {
+      result.push(...subBlocks);
+    } else if (block.trim()) {
+      result.push(block);
+    }
+  }
+
+  return result;
+}

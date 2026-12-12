@@ -76,11 +76,16 @@ runTests(${fnName}, cases);
 // 3. CYCLIC LINKED LIST TEMPLATE (e.g. LC 141 - Linked List Cycle)
 export function getCyclicLinkedListTemplate(
   fnName: string,
-  _initialCases?: string,
+  initialCases?: string,
   _sig?: SignatureInfo,
   lcNumber?: string | number
 ): string {
   const comment = formatLcComment(lcNumber);
+  const cases =
+    initialCases ||
+    `  { input: [createCyclicLinkedList([3, 2, 0, -4], 1)], output: true },
+  { input: [createCyclicLinkedList([1, 2], 0)],        output: true },
+  { input: [createCyclicLinkedList([1], -1)],           output: false },`;
 
   return `import { runTests, TestCase } from "#runner";
 import { createCyclicLinkedList, ListNode } from "#ds/linked-list.js";
@@ -93,9 +98,7 @@ ${comment}function ${fnName}(head: ListNode | null): boolean {
 //   pos = 0-based index where the tail connects back to  (-1 = no cycle)
 // e.g. [3,2,0,-4] with pos=1 → tail (-4) points back to node at index 1 (value 2)
 const cases: TestCase<typeof ${fnName}>[] = [
-  { input: [createCyclicLinkedList([3, 2, 0, -4], 1)], output: true },
-  { input: [createCyclicLinkedList([1, 2], 0)],        output: true },
-  { input: [createCyclicLinkedList([1], -1)],           output: false },
+${cases}
 ];
 
 runTests(${fnName}, cases);
@@ -211,33 +214,44 @@ ${cases}
 // 7. MULTI-PARAM TREE TEMPLATE (e.g. LCA, path problems)
 export function getMultiParamTreeTemplate(
   fnName: string,
-  _initialCases?: string,
-  _sig?: SignatureInfo,
+  initialCases?: string,
+  sig?: SignatureInfo,
   lcNumber?: string | number
 ): string {
   const comment = formatLcComment(lcNumber);
+  const params =
+    sig?.paramsCode ||
+    `
+  root: TreeNode | null,
+  p: TreeNode | null,
+  q: TreeNode | null,
+`;
+  const retType = sig?.returnType || "TreeNode | null";
+  const retVal = sig?.defaultReturn || "root";
+
+  const hasCustomCases = Boolean(initialCases);
+  const decls = hasCustomCases
+    ? (sig?.declarations ? `${sig.declarations}\n\n` : "")
+    : "const tree1 = createBinaryTree([6, 2, 8, 0, 4, 7, 9, null, null, 3, 5])!;\n\n";
+  const cases =
+    initialCases ||
+    `  {
+    input: [tree1, tree1.find(2), tree1.find(8)],
+    output: tree1.find(6),
+  },`;
 
   return `import { runTests, TestCase } from "#runner";
 import { createBinaryTree, TreeNode } from "#ds/tree.js";
 
-${comment}function ${fnName}(
-  root: TreeNode | null,
-  p: TreeNode | null,
-  q: TreeNode | null,
-): TreeNode | null {
-  return root;
+${comment}function ${fnName}(${params}): ${retType} {
+  return ${retVal};
 }
 
 // IMPORTANT: p and q must be references into the same tree instance (root).
 // Use root.find(val) to locate the node — do NOT create separate trees.
 // visualizeInput renders the full tree with p and q highlighted in color.
-const tree1 = createBinaryTree([6, 2, 8, 0, 4, 7, 9, null, null, 3, 5])!;
-
-const cases: TestCase<typeof ${fnName}>[] = [
-  {
-    input: [tree1, tree1.find(2), tree1.find(8)],
-    output: tree1.find(6),
-  },
+${decls}const cases: TestCase<typeof ${fnName}>[] = [
+${cases}
 ];
 
 runTests(${fnName}, cases, { visualizeInput: true });

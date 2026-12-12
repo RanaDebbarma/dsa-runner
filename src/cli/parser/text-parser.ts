@@ -22,7 +22,7 @@ export { repairJson, convertArgValue, parseValue, extractTopLevelJsonArrays } fr
 export { tryParseClassDesign, tryParseClassBlock, parseInterleavedClassDesign } from "./class-parser.js";
 
 import type { ParsedResult, StandardTestCase, ClassTestCase, ParamInfo } from "./types.js";
-import { parseValue, extractTopLevelJsonArrays } from "./json-repair.js";
+import { parseValue, extractTopLevelJsonArrays, splitExampleBlocks } from "./json-repair.js";
 import { tryParseClassDesign } from "./class-parser.js";
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -185,8 +185,7 @@ export function extractParamsAndInputs(inputSegment: string): { params: ParamInf
 export function parseStandardTestCases(text: string): StandardTestCase[] {
   const results: StandardTestCase[] = [];
 
-  const exampleBlocks = text.split(/(?:Example\s+\d+:?)/i).filter((b) => b.trim());
-  const blocks = exampleBlocks.length > 0 ? exampleBlocks : [text];
+  const blocks = splitExampleBlocks(text);
 
   for (const block of blocks) {
     const inputIndex  = block.search(/Input\s*:?/i);
@@ -196,8 +195,8 @@ export function parseStandardTestCases(text: string): StandardTestCase[] {
     const inputSegment = block.slice(inputIndex, outputIndex).replace(/Input\s*:?/i, "").trim();
 
     let outputSegment = block.slice(outputIndex).replace(/Output\s*:?/i, "");
-    const explIdx = outputSegment.search(/Explanation\s*:?/i);
-    if (explIdx !== -1) outputSegment = outputSegment.slice(0, explIdx);
+    const stopIdx = outputSegment.search(/(?:Explanation|Constraints)\s*:?/i);
+    if (stopIdx !== -1) outputSegment = outputSegment.slice(0, stopIdx);
     outputSegment = outputSegment.trim();
 
     const { params, input } = extractParamsAndInputs(inputSegment);

@@ -28,6 +28,13 @@ This repository is the `dsa-runner` npm package: a zero-boilerplate TypeScript t
   node dist/cli/index.js --help
   ```
 
+* **Run CLI commands from source**:
+  ```bash
+  pnpm new [file]
+  pnpm template [file]
+  pnpm populate [file]
+  ```
+
 ---
 
 ## Architecture & Package Layout
@@ -35,10 +42,10 @@ This repository is the `dsa-runner` npm package: a zero-boilerplate TypeScript t
 ```text
 src/
 ├── runner/           # runTests, runClassTests, runCompare, test cards, compare table
-├── ds/               # TreeNode, ListNode, GraphNode, MinPriorityQueue/MaxPriorityQueue/Heap
+├── ds/               # TreeNode, ListNode, GraphNode, DSU/DisjointSet, MinPriorityQueue/MaxPriorityQueue/Heap
 ├── utils/            # smartCompare, cloneValue, console-capture, stress/RNG (gen.ts)
 ├── render/           # Terminal formatting, diffs & ASCII visualizers (tree, grid, graph, plane)
-├── cli/              # `dsa` CLI entrypoint (index.ts), commands (new, populate, template), parsers
+├── cli/              # `dsa` CLI (index.ts), commands (new, populate, template), parser/ & templates/
 └── tests/            # Comprehensive feature test suite (feature-test.ts)
 ```
 

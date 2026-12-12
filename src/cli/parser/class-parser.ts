@@ -15,7 +15,7 @@
  */
 
 import { ClassTestCase } from "./types.js";
-import { extractTopLevelJsonArrays, convertArgValue, parseValue } from "./json-repair.js";
+import { extractTopLevelJsonArrays, convertArgValue, parseValue, splitExampleBlocks } from "./json-repair.js";
 
 // ── Inline output-segment parser (avoids circular dep with text-parser.ts) ──
 function parseOutputSegment(outputSegment: string): any {
@@ -65,8 +65,8 @@ export function tryParseClassBlock(block: string): ClassTestCase | null {
   const inputSegment = block.slice(inputIndex, outputIndex).replace(/Input\s*:?/i, "").trim();
 
   let outputSegment = block.slice(outputIndex).replace(/Output\s*:?/i, "");
-  const explIdx = outputSegment.search(/Explanation\s*:?/i);
-  if (explIdx !== -1) outputSegment = outputSegment.slice(0, explIdx);
+  const stopIdx = outputSegment.search(/(?:Explanation|Constraints)\s*:?/i);
+  if (stopIdx !== -1) outputSegment = outputSegment.slice(0, stopIdx);
   outputSegment = outputSegment.trim();
 
   const inputArrays = extractTopLevelJsonArrays(inputSegment);
@@ -103,8 +103,8 @@ export function tryParseClassBlock(block: string): ClassTestCase | null {
  *   3. Raw arrays with no Input/Output headers (triple or pair)
  */
 export function tryParseClassDesign(text: string): ClassTestCase[] | null {
-  // 1. Example blocks
-  const exampleBlocks = text.split(/(?:Example\s+\d+:?)/i).filter((b) => b.trim());
+  // 1. Example / Case / Input blocks
+  const exampleBlocks = splitExampleBlocks(text);
   if (exampleBlocks.length > 0) {
     const results = exampleBlocks.map(tryParseClassBlock).filter(Boolean) as ClassTestCase[];
     if (results.length > 0) return results;

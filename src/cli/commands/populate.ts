@@ -5,22 +5,88 @@ import * as p from "@clack/prompts";
 import {
   parseLeetCodeText,
   formatParsedCasesForTs,
+  formatMultiParamTreeCases,
   detectTemplateType,
   readClipboard,
   ParsedResult,
+  StandardTestCase,
 } from "#cli/parser/index.js";
 import { findWorkspaceTsFiles } from "#cli/file-detector.js";
 
 /** Detect template type from target file content or fallback to parsed cases. */
 export function detectFileTemplate(fileContent: string, fallbackCases: ParsedResult[]): string {
   if (fileContent.includes("runClassTests")) return "class-design";
-  if (fileContent.includes("createBinaryTree") || fileContent.includes("#ds/tree.js")) return "binary-tree";
+  if (fileContent.includes("createBinaryTree") || fileContent.includes("#ds/tree.js")) {
+    const isMultiParamTree =
+      fileContent.includes(".find(") ||
+      /\bconst\s+tree\d+\s*=/.test(fileContent) ||
+      (fileContent.match(/:\s*TreeNode\b/g) || []).length >= 2;
+    return isMultiParamTree ? "multi-param-tree" : "binary-tree";
+  }
   if (fileContent.includes("createCyclicLinkedList")) return "cyclic-linked-list";
   if (fileContent.includes("createLinkedList") || fileContent.includes("#ds/linked-list.js")) return "linked-list";
   if (fileContent.includes("createGraph") || fileContent.includes("#ds/graph.js")) return "graph";
   if (fileContent.includes("runCompare")) return "compare";
 
   return detectTemplateType(fallbackCases);
+}
+
+/** Extracts parameter types and return type from the first top-level function in fileContent. */
+export function extractFileSignature(fileContent: string): { paramTypes: string[]; returnType?: string } {
+  const fnMatch = fileContent.match(/function\s+[a-zA-Z_$][a-zA-Z0-9_$]*\s*\(([\s\S]*?)\)\s*:\s*([^{]+)\{/);
+  if (!fnMatch) return { paramTypes: [] };
+
+  const rawParams = fnMatch[1].trim();
+  const returnType = fnMatch[2].trim();
+  if (!rawParams) return { paramTypes: [], returnType };
+
+  const rawList: string[] = [];
+  let depth = 0;
+  let current = "";
+  for (const ch of rawParams) {
+    if (ch === "<" || ch === "(" || ch === "[" || ch === "{") depth++;
+    else if (ch === ">" || ch === ")" || ch === "]" || ch === "}") depth--;
+    if (ch === "," && depth === 0) {
+      if (current.trim()) rawList.push(current.trim());
+      current = "";
+    } else {
+      current += ch;
+    }
+  }
+  if (current.trim()) rawList.push(current.trim());
+
+  const paramTypes = rawList.map((param) => {
+    const colonIdx = param.indexOf(":");
+    return colonIdx !== -1 ? param.slice(colonIdx + 1).trim() : "any";
+  });
+
+  return { paramTypes, returnType };
+}
+
+function getNextTreeIndex(fileContent: string): number {
+  let maxIdx = 0;
+  for (const m of fileContent.matchAll(/\bconst\s+tree(\d+)\s*=/g)) {
+    const n = parseInt(m[1], 10);
+    if (n > maxIdx) maxIdx = n;
+  }
+  return maxIdx + 1;
+}
+
+function insertTreeDeclarations(fileContent: string, declarations: string): string {
+  if (!declarations.trim()) return fileContent;
+  const casesMatch = fileContent.match(/^[ \t]*const\s+cases\b/m);
+  if (casesMatch && casesMatch.index !== undefined) {
+    const before = fileContent.slice(0, casesMatch.index).replace(/\n*$/, "\n");
+    const after = fileContent.slice(casesMatch.index);
+    return `${before}${declarations}\n\n${after}`;
+  }
+  const runMatch = fileContent.match(/^[ \t]*(?:runTests|runClassTests)\s*\(/m);
+  if (runMatch && runMatch.index !== undefined) {
+    const before = fileContent.slice(0, runMatch.index).replace(/\n*$/, "\n");
+    const after = fileContent.slice(runMatch.index);
+    return `${before}${declarations}\n\n${after}`;
+  }
+  return `${declarations}\n\n${fileContent}`;
 }
 
 /** Appends formatted test cases into runTests or runClassTests array in fileContent. */
@@ -170,9 +236,25 @@ async function main() {
 
   const existingContent = fs.readFileSync(outputPath, "utf-8");
   const templateType = detectFileTemplate(existingContent, parsed);
-  const formattedCases = formatParsedCasesForTs(parsed, templateType);
+  const { paramTypes, returnType } = extractFileSignature(existingContent);
 
-  const updatedContent = appendTestCasesToFile(existingContent, formattedCases);
+  let updatedContent = existingContent;
+  let formattedCases: string;
+
+  if (templateType === "multi-param-tree" && parsed[0].type === "standard") {
+    const startTreeIndex = getNextTreeIndex(existingContent);
+    const { declarations, cases } = formatMultiParamTreeCases(parsed as StandardTestCase[], {
+      startTreeIndex,
+      paramTypes,
+      returnType,
+    });
+    updatedContent = insertTreeDeclarations(existingContent, declarations);
+    formattedCases = cases;
+  } else {
+    formattedCases = formatParsedCasesForTs(parsed, templateType, { paramTypes, returnType });
+  }
+
+  updatedContent = appendTestCasesToFile(updatedContent, formattedCases);
   fs.writeFileSync(outputPath, updatedContent, "utf-8");
 
   // Open file in VS Code

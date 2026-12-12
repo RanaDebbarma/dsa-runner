@@ -6,9 +6,9 @@ import { TEMPLATES } from "#cli/templates/boilerplates.js";
 import {
   readClipboard,
   parseLeetCodeText,
-  formatParsedCasesForTs,
-  inferFunctionSignature,
+  buildTemplateInputs,
   detectTemplateType,
+  ParsedResult,
   SignatureInfo,
 } from "#cli/parser/index.js";
 import { findWorkspaceTsFiles, getWorkspaceRoot } from "#cli/file-detector.js";
@@ -207,21 +207,23 @@ async function main() {
   let clipboardCasesStr: string | undefined = undefined;
   let sig: SignatureInfo | undefined = undefined;
   let inferredTemplateType: string | undefined = undefined;
+  let parsedClipboard: ParsedResult[] = [];
 
   const rawClipboard = readClipboard();
   if (rawClipboard.trim()) {
-    const parsed = parseLeetCodeText(rawClipboard);
-    if (parsed.length > 0) {
-      inferredTemplateType = detectTemplateType(parsed);
-      clipboardCasesStr = formatParsedCasesForTs(parsed, inferredTemplateType);
-      sig = inferFunctionSignature(parsed, inferredTemplateType);
+    parsedClipboard = parseLeetCodeText(rawClipboard);
+    if (parsedClipboard.length > 0) {
+      inferredTemplateType = detectTemplateType(parsedClipboard);
+      const built = buildTemplateInputs(parsedClipboard, inferredTemplateType);
+      clipboardCasesStr = built.casesStr;
+      sig = built.sig;
       if (inferredTemplateType === "class-design") {
         p.log.info(
-          `✔ Auto-filled ${parsed.length} class testcase(s) for ${sig.className || "Class"}`
+          `✔ Auto-filled ${parsedClipboard.length} class testcase(s) for ${sig.className || "Class"}`
         );
       } else {
         p.log.info(
-          `✔ Auto-filled ${parsed.length} testcase(s) & inferred signature (${sig.paramsCode}): ${sig.returnType}`
+          `✔ Auto-filled ${parsedClipboard.length} testcase(s) & inferred signature (${sig.paramsCode}): ${sig.returnType}`
         );
       }
     }
@@ -260,10 +262,10 @@ async function main() {
   if (p.isCancel(templateChoice)) { p.cancel("Cancelled."); process.exit(0); }
 
   // Re-format clipboard cases if user picked a different template
-  if (clipboardCasesStr && inferredTemplateType && templateChoice !== inferredTemplateType && rawClipboard.trim()) {
-    const parsed = parseLeetCodeText(rawClipboard);
-    clipboardCasesStr = formatParsedCasesForTs(parsed, templateChoice as string);
-    sig = inferFunctionSignature(parsed, templateChoice as string);
+  if (parsedClipboard.length > 0 && inferredTemplateType && templateChoice !== inferredTemplateType) {
+    const built = buildTemplateInputs(parsedClipboard, templateChoice as string);
+    clipboardCasesStr = built.casesStr;
+    sig = built.sig;
   }
 
   const chosen = TEMPLATES.find((t) => t.value === templateChoice)!;

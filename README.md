@@ -50,7 +50,7 @@ pnpm exec dsa new
 bunx dsa new
 ```
 
-The CLI detects your most recently modified folders, auto-increments the problem number, lets you pick a template (`Standard`, `Linked List`, `Binary Tree`, `Graph`, `Class Design`, etc.), and pre-fills your clipboard test cases.
+The CLI detects your most recently modified folders, auto-increments the problem number, lets you pick a template (`Standard`, `Linked List`, `Cyclic Linked List`, `Binary Tree`, `Graph`, `Class Design`, `Multi-Param Tree`, `Compare`), and pre-fills multiple clipboard test cases (`Example N:`, `Case N:`, or repeated `Input:`/`Output:` blocks).
 
 ### 2. CLI Helpers
 
@@ -58,7 +58,7 @@ The CLI detects your most recently modified folders, auto-increments the problem
 |---|---|
 | `dsa new [file]` | Scaffold a new problem file (auto-fills clipboard test cases if present) |
 | `dsa template [file]` | Write or replace a boilerplate template in an existing file |
-| `dsa populate [file]` | Append parsed clipboard test cases into an existing file |
+| `dsa populate [file]` | Append parsed clipboard test cases into an existing file, converting inputs/outputs to match the file's template and function signature (including `treeN.find(...)` for `Multi-Param Tree` / LCA problems) |
 
 ---
 
@@ -143,6 +143,7 @@ runCompare([solve_BF, solve_OPT], tests);
 - **Trees (`dsa-runner/ds/tree.js`)**: `TreeNode`, `createBinaryTree`, plus `tree.find(val)` for LCA/node-reference problems.
 - **Linked Lists (`dsa-runner/ds/linked-list.js`)**: `ListNode`, `Node`, `createLinkedList`, `createCyclicLinkedList`.
 - **Graphs (`dsa-runner/ds/graph.js`)**: `GraphNode`, `createGraph`, `cloneGraph`.
+- **Disjoint Set Union (`dsa-runner/ds/dsu.js`)**: `DSU` (numeric `0..n-1`) and `DisjointSet<T>` (generic/lazy node registration with `.union()`, `.find()`, `.connected()`, `.getSize()`, `.groups()`, `.reset()`).
 - **Heaps (`dsa-runner/ds/heap.js`)**: `@datastructures-js/priority-queue`-compatible `MinPriorityQueue`, `MaxPriorityQueue`, `PriorityQueue` (`.enqueue()`, `.dequeue()`, `.front()`, `.size()`, `.isEmpty()`, plus `.push()`/`.pop()`/`.peek()`), and `MinHeap`/`MaxHeap`.
 
 ### Automatic Visualizers

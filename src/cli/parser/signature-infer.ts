@@ -6,6 +6,7 @@ export interface SignatureInfo {
   defaultReturn: string;
   className?: string;
   classCode?: string;
+  declarations?: string;
 }
 
 /**
@@ -26,6 +27,15 @@ export function inferTsType(val: any): string {
   return "any";
 }
 
+const TREE_NODE_PARAM_NAMES = new Set([
+  "p", "q", "subroot", "root1", "root2", "target", "node", "u", "v", "start", "dest",
+]);
+
+export function isTreeNodeParamName(name: string): boolean {
+  const lower = name.toLowerCase();
+  return TREE_NODE_PARAM_NAMES.has(lower) || lower.startsWith("root");
+}
+
 /**
  * Detects the recommended template type from parsed testcases.
  */
@@ -36,7 +46,12 @@ export function detectTemplateType(cases: ParsedResult[]): string {
   const first = cases[0] as StandardTestCase;
   if (first.params && first.params.length > 0) {
     const p0Name = first.params[0].name.toLowerCase();
-    if (p0Name.startsWith("root") || p0Name === "tree") return "binary-tree";
+    if (p0Name.startsWith("root") || p0Name === "tree") {
+      const hasExtraTreeParam = first.params.slice(1).some(
+        (param) => Array.isArray(param.value) || isTreeNodeParamName(param.name),
+      );
+      return hasExtraTreeParam ? "multi-param-tree" : "binary-tree";
+    }
     if (p0Name.startsWith("head") || p0Name === "list") return "linked-list";
     if (p0Name === "node" || p0Name === "graph" || p0Name === "adjlist") return "graph";
   }
@@ -163,6 +178,13 @@ export function inferFunctionSignature(
   }
 
   if (parsedCases.length === 0 || parsedCases[0].type !== "standard") {
+    if (template === "multi-param-tree") {
+      return {
+        paramsCode: "root: TreeNode | null, p: TreeNode | null, q: TreeNode | null",
+        returnType: "TreeNode | null",
+        defaultReturn: "root",
+      };
+    }
     if (template === "binary-tree") {
       return { paramsCode: "root: TreeNode | null", returnType: "TreeNode | null", defaultReturn: "root" };
     }
@@ -199,6 +221,52 @@ export function inferFunctionSignature(
       const pType = idx === 0 ? "GraphNode | null" : inferTsType(p.value);
       paramStrings.push(`${pName}: ${pType}`);
     });
+
+    return {
+      paramsCode: paramStrings.join(", "),
+      returnType,
+      defaultReturn,
+    };
+  }
+
+  // Multi-Param Tree Template
+  if (template === "multi-param-tree") {
+    let hasNodeRefParam = false;
+    const paramStrings: string[] = [];
+    firstCase.params.forEach((p, idx) => {
+      const pName = idx === 0 && p.name === "arg1" ? "root" : p.name;
+      let pType: string;
+      if (idx === 0 || Array.isArray(p.value)) {
+        pType = "TreeNode | null";
+      } else if (
+        typeof p.value === "number" &&
+        (isTreeNodeParamName(p.name) || /^arg\d+$/i.test(p.name))
+      ) {
+        pType = "TreeNode | null";
+        hasNodeRefParam = true;
+      } else {
+        pType = inferTsType(p.value);
+      }
+      paramStrings.push(`${pName}: ${pType}`);
+    });
+
+    const rawOutputType = inferTsType(firstCase.output);
+    let returnType = rawOutputType;
+    if (Array.isArray(firstCase.output)) {
+      returnType =
+        firstCase.output.length === 0 || Array.isArray(firstCase.output[0])
+          ? rawOutputType
+          : "TreeNode | null";
+    } else if (typeof firstCase.output === "number" && hasNodeRefParam) {
+      returnType = "TreeNode | null";
+    }
+
+    let defaultReturn = "root";
+    if (returnType === "TreeNode | null") defaultReturn = "root";
+    else if (returnType === "boolean") defaultReturn = "false";
+    else if (returnType === "string") defaultReturn = '""';
+    else if (returnType.endsWith("[]")) defaultReturn = "[]";
+    else if (returnType === "number") defaultReturn = "0";
 
     return {
       paramsCode: paramStrings.join(", "),
