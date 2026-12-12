@@ -56,8 +56,8 @@ The CLI detects your most recently modified folders, auto-increments the problem
 
 | Command | Purpose |
 |---|---|
-| `dsa new [file]` | Scaffold a new problem file (auto-fills clipboard test cases if present) |
-| `dsa template [file]` | Write or replace a boilerplate template in an existing file |
+| `dsa new [file]` | Scaffold a new problem file (prompts to use clipboard test cases if present; pass `--no-clipboard` or `--default` to skip) |
+| `dsa template [file]` | Write or replace a boilerplate template in an existing file (supports `--no-clipboard` / `--default`) |
 | `dsa populate [file]` | Append parsed clipboard test cases into an existing file, converting inputs/outputs to match the file's template and function signature (including `treeN.find(...)` for `Multi-Param Tree` / LCA problems) |
 
 ---
@@ -222,7 +222,7 @@ pnpm run build
 
 ```text
 src/
-├── ds/               # Data structures (tree, linked-list, graph, heap)
+├── ds/               # Data structures (tree, linked-list, graph, dsu, heap)
 ├── runner/           # Test runners & benchmarking (runTests, runClassTests, runCompare)
 ├── utils/            # Runtime utilities (compare, clone, console-capture, gen)
 ├── render/           # Terminal formatting, diffs & ASCII visualizers
