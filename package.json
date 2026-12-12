@@ -3,6 +3,8 @@
   "version": "1.0.0",
   "description": "Zero-boilerplate TypeScript test runner, benchmark comparator, and ASCII visualizer for DSA and algorithmic problems",
   "type": "module",
+  "main": "./dist/runner/index.js",
+  "types": "./dist/runner/index.d.ts",
   "license": "ISC",
   "author": "Rana Debbarma",
   "engines": {
