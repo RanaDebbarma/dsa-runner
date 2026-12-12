@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import chalk from "chalk";
 
 const [command, ...rest] = process.argv.slice(2);
 
@@ -15,16 +16,34 @@ switch (command) {
   case "template":
     await import("./commands/template.js");
     break;
-  default:
-    console.log(
-      [
-        "Usage: dsa <command> [args]",
-        "",
-        "Commands:",
-        "  new [file]       Scaffold a new problem file",
-        "  populate [file]  Append parsed clipboard test cases into a file",
-        "  template [file]  Apply a boilerplate template to an existing file",
-      ].join("\n"),
-    );
-    process.exit(command && command !== "--help" && command !== "-h" ? 1 : 0);
+  default: {
+    const isUnknown = Boolean(command && command !== "--help" && command !== "-h");
+    if (isUnknown) {
+      console.error(`${chalk.red("✖ Unknown command:")} ${chalk.bold(command)}\n`);
+    }
+
+    const lines = [
+      `${chalk.bgCyan.black.bold(" dsa ")}  ${chalk.dim("Zero-boilerplate DSA test runner & scaffolding CLI")}`,
+      "",
+      `${chalk.bold("Usage:")}  dsa ${chalk.cyan("<command>")} ${chalk.dim("[file] [options]")}`,
+      "",
+      chalk.bold("Commands:"),
+      `  ${chalk.cyan("new")} ${chalk.dim("[file]")}       Scaffold a new problem file ${chalk.dim("(auto-fills clipboard cases)")}`,
+      `  ${chalk.cyan("template")} ${chalk.dim("[file]")}  Apply or replace a boilerplate template in an existing file`,
+      `  ${chalk.cyan("populate")} ${chalk.dim("[file]")}  Append parsed clipboard test cases into an existing file`,
+      "",
+      chalk.bold("Options:"),
+      `  ${chalk.yellow("--no-clipboard")}, ${chalk.yellow("--default")}  Skip clipboard parsing in ${chalk.cyan("new")} / ${chalk.cyan("template")}`,
+      `  ${chalk.yellow("-h, --help")}                 Show this help message`,
+      "",
+      chalk.bold("Examples:"),
+      `  ${chalk.dim("$")} dsa new`,
+      `  ${chalk.dim("$")} dsa new 5.valid-sudoku.ts --no-clipboard`,
+      `  ${chalk.dim("$")} dsa populate`,
+      `  ${chalk.dim("$")} dsa template practice.ts`,
+    ];
+
+    console.log(lines.join("\n"));
+    process.exit(isUnknown ? 1 : 0);
+  }
 }
