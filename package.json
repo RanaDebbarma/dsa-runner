@@ -1,6 +1,6 @@
 {
   "name": "dsa-runner",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Zero-boilerplate TypeScript test runner, benchmark comparator, and ASCII visualizer for DSA and algorithmic problems",
   "type": "module",
   "main": "./dist/runner/index.js",
