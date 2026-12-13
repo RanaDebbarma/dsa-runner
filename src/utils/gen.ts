@@ -2,6 +2,7 @@ import type { TestCase } from "#runner";
 import { createLinkedList, ListNode } from "#ds/linked-list.js";
 import { createBinaryTree, TreeNode } from "#ds/tree.js";
 import { cloneValue } from "#utils/clone.js";
+import { captureConsoleOutput } from "#utils/console-capture.js";
 
 export interface SortedArrayOptions {
   /** Ensure all elements are strictly increasing. Default: false. */
@@ -326,7 +327,9 @@ export function stressCase<Args extends any[], R>(
   const rng = createRng(seed ?? 42);
   const input = buildInput(rng);
   const cloned = cloneValue(input) as Args;
-  const output = refFn(...cloned);
+  const execution = captureConsoleOutput(() => refFn(...cloned));
+  if (execution.error) throw execution.error;
+  const output = execution.value as R;
 
   return { ...testCaseOpts, input, output };
 }
