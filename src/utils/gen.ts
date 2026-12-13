@@ -305,13 +305,12 @@ export function createRng(seed = 42): Rng {
   };
 }
 
-export interface StressCaseOptions<Args extends any[], R> {
+export type StressCaseOptions<Args extends any[], R> = Omit<
+  TestCase<(...args: Args) => R>,
+  "input" | "output"
+> & {
   seed?: number;
-  name?: string;
-  unordered?: boolean;
-  showStringInput?: boolean;
-  compare?: TestCase<(...args: Args) => R>["compare"];
-}
+};
 
 /**
  * Generates a deterministic TestCase by computing `output` via `refFn`
@@ -323,27 +322,22 @@ export function stressCase<Args extends any[], R>(
   options: number | StressCaseOptions<Args, R> = {},
 ): TestCase<(...args: Args) => R> {
   const opts = typeof options === "number" ? { seed: options } : options;
-  const rng = createRng(opts.seed ?? 42);
+  const { seed, ...testCaseOpts } = opts;
+  const rng = createRng(seed ?? 42);
   const input = buildInput(rng);
   const cloned = cloneValue(input) as Args;
   const output = refFn(...cloned);
 
-  const testCase: TestCase<(...args: Args) => R> = { input, output };
-  if (opts.name !== undefined) testCase.name = opts.name;
-  if (opts.unordered !== undefined) testCase.unordered = opts.unordered;
-  if (opts.showStringInput !== undefined)
-    testCase.showStringInput = opts.showStringInput;
-  if (opts.compare !== undefined) testCase.compare = opts.compare;
-  return testCase;
+  return { ...testCaseOpts, input, output };
 }
 
-export interface StressCasesOptions<Args extends any[], R> {
+export type StressCasesOptions<Args extends any[], R> = Omit<
+  TestCase<(...args: Args) => R>,
+  "input" | "output" | "name"
+> & {
   baseSeed?: number;
   name?: string | ((index: number, seed: number) => string);
-  unordered?: boolean;
-  showStringInput?: boolean;
-  compare?: TestCase<(...args: Args) => R>["compare"];
-}
+};
 
 /**
  * Generates `count` deterministic stress TestCases using seeds `baseSeed..baseSeed + count - 1`.
@@ -355,23 +349,21 @@ export function stressCases<Args extends any[], R>(
   options: number | StressCasesOptions<Args, R> = {},
 ): TestCase<(...args: Args) => R>[] {
   const opts = typeof options === "number" ? { baseSeed: options } : options;
-  const baseSeed = opts.baseSeed ?? 1;
+  const { baseSeed = 1, name: nameOpt, ...restOpts } = opts;
 
   return Array.from({ length: count }, (_, i) => {
     const seed = baseSeed + i;
     const name =
-      typeof opts.name === "function"
-        ? opts.name(i, seed)
-        : opts.name !== undefined
-          ? `${opts.name} #${i + 1}`
+      typeof nameOpt === "function"
+        ? nameOpt(i, seed)
+        : nameOpt !== undefined
+          ? `${nameOpt} #${i + 1}`
           : undefined;
 
     return stressCase(refFn, (rng) => buildInput(rng, i), {
+      ...restOpts,
       seed,
-      name,
-      unordered: opts.unordered,
-      showStringInput: opts.showStringInput,
-      compare: opts.compare,
+      ...(name !== undefined ? { name } : {}),
     });
   });
 }

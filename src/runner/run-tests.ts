@@ -63,6 +63,7 @@ export function runTests<F extends (...args: any[]) => any>(
     : false;
   const suiteHideOutput = typeof options === "object" ? (options?.hideOutput ?? false) : false;
   const suiteShowOutput = typeof options === "object" ? (options?.showOutput ?? true) : true;
+  const suiteHideLogs = typeof options === "object" ? (options?.hideLogs ?? false) : false;
 
   let passedCount = 0;
   const allBlocks: RenderedTestBlock[] = [];
@@ -122,6 +123,7 @@ export function runTests<F extends (...args: any[]) => any>(
     const effectiveHideBigOutput = testHideBigOutput ?? testHideLargeOutput ?? suiteHideBigOutput;
     const effectiveHideOutput = testHideOutput ?? suiteHideOutput;
     const effectiveShowOutput = testShowOutput ?? suiteShowOutput;
+    const effectiveHideLogs = test.hideLogs ?? suiteHideLogs;
 
     const inputLines = captureLines(() => {
       try {
@@ -153,7 +155,9 @@ export function runTests<F extends (...args: any[]) => any>(
         : Math.max(40, inputVisualWidth - 4);
 
     const resultLines = captureLines(() => {
-      printConsoleOutput(execution.logs);
+      if (!effectiveHideLogs) {
+        printConsoleOutput(execution.logs);
+      }
       renderResultBlock(
         passed,
         result,

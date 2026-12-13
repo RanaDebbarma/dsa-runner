@@ -176,7 +176,7 @@ runTests(islandsAndTreasure, cases, {
 ## Options Reference
 
 ### `TestOptions` (`runTests`)
-Individual test cases also accept `unordered`, `anyOf`, `isDirected`, `reverseEdges`, `gridMode`, `gridMapping`, `forceGrid`, `rawOutput`, `hideBigOutput`, `hideOutput`, `showOutput`, `visualizeOutput`, and `showStringInput`.
+Individual test cases also accept `unordered`, `anyOf`, `isDirected`, `reverseEdges`, `gridMode`, `gridMapping`, `forceGrid`, `rawOutput`, `hideBigOutput`, `hideOutput`, `showOutput`, `hideLogs`, `visualizeOutput`, and `showStringInput`.
 
 | Option | Default | Description |
 |---|---|---|
@@ -191,6 +191,7 @@ Individual test cases also accept `unordered`, `anyOf`, `isDirected`, `reverseEd
 | `hideBigOutput` | `false` | Collapses large outputs to `<hidden (N items)>` (or `"omit"`) |
 | `hideOutput` | `false` | Hides all outputs (`true` or `"omit"`) |
 | `showOutput` | `true` | When `false`, suppresses output display |
+| `hideLogs` | `false` | When `true`, hides captured `console.log` output |
 | `isDirected` | `auto` | Graph direction (`true` / `false`) |
 | `reverseEdges` | `false` | Swaps `u ↔ v` in graph visualizations |
 | `gridMode` | `'auto'` | `'auto' \| 'board' \| 'maze' \| 'binary' \| 'sudoku' \| 'numeric' \| 'chess' \| 'plane' \| 'none'` |
@@ -218,6 +219,33 @@ Individual test cases also accept `unordered`, `anyOf`, `isDirected`, `reverseEd
 | `showHeader` | `true` | Displays the `RUNS new Class()` banner |
 | `unordered` | `false` | Order-insensitive array comparison across method results |
 | `showHint` | `true` | Shows step failure mismatch hint |
+
+---
+
+## Standalone Helpers
+
+- **`createRng(seed)`** (`dsa-runner/utils/gen.js`): Deterministic PRNG for generating reproducible inputs outside `stressCase` (`rng.int(min, max)`, `rng.string(len)`, `rng.array(len, fn)`, etc.).
+- **`serializeForDisplay(value, options?)`** (`dsa-runner/render/display.js`): Formats trees, linked lists, graphs, or 1D/2D grids (`{ gridMode, forceGrid, rowLabels, colLabels, gridMapping }`) for `console.log` debugging.
+- **`matrixToString(matrix, options?)`** (`dsa-runner/render/display.js`): Renders 1D/2D arrays directly as aligned ASCII tables with optional `mode`, `gridMapping`, `rowLabels`, and `colLabels`.
+
+```typescript
+import { createRng } from "dsa-runner/utils/gen.js";
+import { serializeForDisplay, matrixToString } from "dsa-runner/render/display.js";
+
+const rng = createRng(10);
+const s1 = rng.string(5);
+const s2 = rng.string(5);
+
+const dp = [0, 1, 2, 3];
+console.log(serializeForDisplay(dp, {
+  gridMode: "numeric",
+  forceGrid: true,
+  rowLabels: ["dp"],
+  colLabels: [...s2, "∅"],
+}));
+
+console.log(matrixToString([[1, 2], [3, 4]], { mode: "numeric" }));
+```
 
 ---
 

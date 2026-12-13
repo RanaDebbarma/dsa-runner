@@ -51,6 +51,8 @@ export type TestCase<F extends (...args: any[]) => any> = {
   hideOutput?: boolean | "omit";
   /** When false, completely suppresses output display for this test case. Defaults to true. */
   showOutput?: boolean;
+  /** When true, hides captured console.log output for this test case. */
+  hideLogs?: boolean;
 };
 
 export type ClassTestCase = {
@@ -98,6 +100,8 @@ export type TestOptions<F extends (...args: any[]) => any = any> = BaseTestOptio
   hideOutput?: boolean | "omit";
   /** When false, completely suppresses output display. Defaults to true. */
   showOutput?: boolean;
+  /** When true, hides captured console.log output across all test cases. Defaults to false. */
+  hideLogs?: boolean;
   /** Controls whether the index failure hint (↳ index [i]: expected X, got Y) is displayed on failure. Defaults to true. */
   showHint?: boolean;
   /** Suite-level default for graph direction (true for directed, false for undirected). Overridden by per-test case `isDirected`. */
