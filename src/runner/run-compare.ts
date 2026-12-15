@@ -112,6 +112,9 @@ export function runCompare<F extends (...args: any[]) => any>(
   const suiteReverseEdges = options.reverseEdges;
   const suiteGridMode = options.gridMode as GridMode | undefined;
   const suiteGridMapping = options.gridMapping as GridMapping | undefined;
+  const suiteForceGrid = options.forceGrid;
+  const suiteForceGraph = options.forceGraph;
+  const suiteVisualizeAs = options.visualizeAs;
 
   const compareFormat: "multiplier" | "percent" | "none" =
     options.compareFormat === false || options.compareFormat === "none"
@@ -276,6 +279,12 @@ export function runCompare<F extends (...args: any[]) => any>(
               suiteGridMode,
               test.gridMapping,
               suiteGridMapping,
+              test.forceGrid,
+              suiteForceGrid,
+              test.forceGraph,
+              suiteForceGraph,
+              test.visualizeAs,
+              suiteVisualizeAs,
             );
           }).filter((l, idx, arr) => !(idx === arr.length - 1 && l.trim() === ""))
         : [];

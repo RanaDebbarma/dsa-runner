@@ -20,6 +20,7 @@ export { runClassTests } from "./run-class-tests.js";
 export { runCompare } from "./run-compare.js";
 
 // Re-export utilities for general import and backward compatibility
+export type { VisualizeAs, GridMode, GridMapping } from "#render/display.js";
 export { cloneValue } from "#utils/clone.js";
 export { formatValue, matrixToString } from "#render/display.js";
 export {

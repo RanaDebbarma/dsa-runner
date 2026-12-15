@@ -1,6 +1,6 @@
 import type { TreeNode } from "#ds/tree.js";
 import type { ListNode } from "#ds/linked-list.js";
-import type { GridMode, GridMapping } from "#render/display.js";
+import type { GridMode, GridMapping, VisualizeAs } from "#render/display.js";
 
 export type ExpectedOutput<T> =
   [T] extends [TreeNode | null] ? T | number :
@@ -27,12 +27,16 @@ export type TestCase<F extends (...args: any[]) => any> = {
   isDirected?: boolean;
   /** When true, reverses the edge direction in the graph visualization (swaps u↔v). */
   reverseEdges?: boolean;
+  /** Explicitly choose how to visualize ambiguous 2D arrays ('auto' | 'grid' | 'graph' | 'plane'). */
+  visualizeAs?: VisualizeAs;
   /** Explicitly set grid visualization mode ('auto' | 'board' | 'maze' | 'binary' | 'sudoku' | 'numeric' | 'chess' | 'plane' | 'none'). */
   gridMode?: GridMode;
   /** Custom mapping for matrix grid cell representation and color-coding. */
   gridMapping?: GridMapping;
-  /** When true, forces 1D primitive arrays and non-square/small 2D arrays to render as an ASCII grid. */
+  /** When true, forces 1D primitive arrays and non-square/small 2D arrays to render as an ASCII grid (also overrides graph edge-list detection on inputs). */
   forceGrid?: boolean;
+  /** When true, forces 2D numeric/string arrays to render as a graph edge list. */
+  forceGraph?: boolean;
   /** When false, disables visual table/structure rendering for expected output and diff for this test case. Defaults to true. */
   visualizeOutput?: boolean;
   /** When false, hides the inline string representation of inputs for this test case. Defaults to the suite-level value. */
@@ -108,12 +112,16 @@ export type TestOptions<F extends (...args: any[]) => any = any> = BaseTestOptio
   isDirected?: boolean;
   /** Suite-level default to reverse edge direction in graph visualizations (swaps u↔v). Overridden by per-test case `reverseEdges`. */
   reverseEdges?: boolean;
+  /** Suite-level default for how to visualize ambiguous 2D arrays ('auto' | 'grid' | 'graph' | 'plane'). Overridden by per-test case `visualizeAs`. */
+  visualizeAs?: VisualizeAs;
   /** Suite-level default for grid visualization mode ('auto' | 'board' | 'maze' | 'binary' | 'sudoku' | 'numeric' | 'chess' | 'plane' | 'none'). Overridden by per-test case `gridMode`. */
   gridMode?: GridMode;
   /** Custom mapping for matrix grid cell representation and color-coding. */
   gridMapping?: GridMapping;
-  /** When true, forces 1D primitive arrays and non-square/small 2D arrays to render as an ASCII grid. */
+  /** When true, forces 1D primitive arrays and non-square/small 2D arrays to render as an ASCII grid (also overrides graph edge-list detection on inputs). */
   forceGrid?: boolean;
+  /** When true, forces 2D numeric/string arrays to render as a graph edge list. */
+  forceGraph?: boolean;
 };
 
 /** Alias for `TestOptions`. */
@@ -141,12 +149,16 @@ export type CompareOptions<F extends (...args: any[]) => any = any> = BaseTestOp
   isDirected?: boolean;
   /** Suite-level default to reverse edge direction in graph visualizations. */
   reverseEdges?: boolean;
+  /** Suite-level default for how to visualize ambiguous 2D arrays ('auto' | 'grid' | 'graph' | 'plane'). */
+  visualizeAs?: VisualizeAs;
   /** Suite-level default for grid visualization mode. */
   gridMode?: GridMode;
   /** Custom mapping for matrix grid cell representation and color-coding. */
   gridMapping?: GridMapping;
-  /** When true, forces 1D primitive arrays and non-square/small 2D arrays to render as an ASCII grid. */
+  /** When true, forces 1D primitive arrays and non-square/small 2D arrays to render as an ASCII grid (also overrides graph edge-list detection on inputs). */
   forceGrid?: boolean;
+  /** When true, forces 2D numeric/string arrays to render as a graph edge list. */
+  forceGraph?: boolean;
   /** Display format for relative speed comparison: `"multiplier"` (default), `"percent"`, `"none"`, or `false`. */
   compareFormat?: CompareFormat;
   /** Relative speed comparison mode: `"faster"` (default), `"slower"`, or `"baseline"`. */

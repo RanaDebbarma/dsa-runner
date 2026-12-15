@@ -6,7 +6,7 @@ import { GraphNode, graphToAdjList } from "#ds/graph.js";
 import { treeToString } from "./visualizers/tree.js";
 import { matrixToString, isChessBoard, isChessBoardList, chessBoardsToString, isMatrixGrid, isForceableGrid, normalizeGridMatrix, stripAnsi, GridMode, GridMapping } from "./visualizers/grid.js";
 import { planeToString, isPointList } from "./visualizers/plane.js";
-import { graphToString, edgeListStringGraphToString, isStringEdgeList, isAdjacencyMap, adjMapToString } from "./visualizers/graph/index.js";
+import { graphToString, edgeListGraphToString, edgeListStringGraphToString, isStringEdgeList, isAdjacencyMap, adjMapToString } from "./visualizers/graph/index.js";
 
 export * from "./visualizers/tree.js";
 export * from "./visualizers/grid.js";
@@ -93,13 +93,23 @@ export function indentAll(str: string, indentSize: number): string {
   return str.split("\n").map(line => padding + line).join("\n");
 }
 
+export type VisualizeAs = "auto" | "grid" | "graph" | "plane";
+
 export interface DisplayOptions {
   actualInput?: any[];
   visualizeOutput?: boolean;
+  /** Explicitly choose how to visualize ambiguous 2D arrays ('auto' | 'grid' | 'graph' | 'plane'). */
+  visualizeAs?: VisualizeAs;
   gridMode?: GridMode;
   gridMapping?: GridMapping;
   /** When true, forces 1D primitive arrays and non-square/small 2D arrays to render as an ASCII grid. */
   forceGrid?: boolean;
+  /** When true, forces 2D numeric/string edge-list arrays to render as a graph. */
+  forceGraph?: boolean;
+  /** Graph direction for forced graph output rendering. */
+  isDirected?: boolean;
+  /** Reverse edge direction for forced graph output rendering. */
+  reverseEdges?: boolean;
   /** Optional labels for each row when rendering as a grid. */
   rowLabels?: (string | number)[];
   /** Optional labels for each column when rendering as a grid. */
@@ -117,20 +127,36 @@ export function serializeForDisplay(value: unknown, options?: DisplayOptions): s
   if (value instanceof TreeNode)  return treeToString(value, true);
   if (value instanceof GraphNode) return graphToString(value);
 
-  // Render string edge lists (e.g. [["w","x"],["x","y"]]) as a graph visualization
-  if (isStringEdgeList(value)) return edgeListStringGraphToString(value);
+  const forceGraph = options?.visualizeAs === "graph" || Boolean(options?.forceGraph);
+  const forceGrid = options?.visualizeAs === "grid" || Boolean(options?.forceGrid);
+  const forcePlane = options?.visualizeAs === "plane" || options?.gridMode === "plane";
+
+  // Force 2D edge-list array to render as a graph
+  if (
+    options?.visualizeOutput !== false &&
+    forceGraph &&
+    Array.isArray(value) &&
+    value.length > 0 &&
+    Array.isArray(value[0])
+  ) {
+    if (isStringEdgeList(value)) return edgeListStringGraphToString(value, undefined, options?.isDirected);
+    return edgeListGraphToString(value, undefined, undefined, options?.isDirected, options?.reverseEdges);
+  }
+
+  // Render string edge lists (e.g. [["w","x"],["x","y"]]) as a graph visualization (unless forced to grid/plane)
+  if (!forceGrid && !forcePlane && isStringEdgeList(value)) return edgeListStringGraphToString(value);
 
   // Render adjacency maps (e.g. { 0: ["8","1"], a: ["b","c"] }) as a graph visualization
   if (isAdjacencyMap(value)) return adjMapToString(value);
 
   // Render chessboard or list of chessboards (e.g. N-Queens solutions)
-  if (isChessBoard(value)) return matrixToString(value, { mode: "chess" });
-  if (isChessBoardList(value)) return chessBoardsToString(value);
+  if (!forceGrid && isChessBoard(value)) return matrixToString(value, { mode: "chess" });
+  if (!forceGrid && isChessBoardList(value)) return chessBoardsToString(value);
 
   // Render 2D Cartesian plane scatter plot when explicitly requested
   if (
     options?.visualizeOutput !== false &&
-    options?.gridMode === "plane" &&
+    forcePlane &&
     isPointList(value)
   ) {
     return planeToString(value);
@@ -140,9 +166,9 @@ export function serializeForDisplay(value: unknown, options?: DisplayOptions): s
   if (
     options?.visualizeOutput !== false &&
     options?.gridMode !== "none" &&
-    (isMatrixGrid(value, options?.actualInput) || (options?.forceGrid && isForceableGrid(value)))
+    (isMatrixGrid(value, options?.actualInput) || (forceGrid && isForceableGrid(value)))
   ) {
-    const gridMatrix = options?.forceGrid ? normalizeGridMatrix(value) : (value as any[][]);
+    const gridMatrix = forceGrid ? normalizeGridMatrix(value) : (value as any[][]);
     return matrixToString(gridMatrix, {
       mode: options?.gridMode ?? "auto",
       gridMapping: options?.gridMapping,

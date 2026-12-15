@@ -176,7 +176,7 @@ runTests(islandsAndTreasure, cases, {
 ## Options Reference
 
 ### `TestOptions` (`runTests`)
-Individual test cases also accept `unordered`, `anyOf`, `isDirected`, `reverseEdges`, `gridMode`, `gridMapping`, `forceGrid`, `rawOutput`, `hideBigOutput`, `hideOutput`, `showOutput`, `hideLogs`, `visualizeOutput`, and `showStringInput`.
+Individual test cases also accept `unordered`, `anyOf`, `isDirected`, `reverseEdges`, `visualizeAs`, `gridMode`, `gridMapping`, `forceGrid`, `forceGraph`, `rawOutput`, `hideBigOutput`, `hideOutput`, `showOutput`, `hideLogs`, `visualizeOutput`, and `showStringInput`.
 
 | Option | Default | Description |
 |---|---|---|
@@ -194,9 +194,11 @@ Individual test cases also accept `unordered`, `anyOf`, `isDirected`, `reverseEd
 | `hideLogs` | `false` | When `true`, hides captured `console.log` output |
 | `isDirected` | `auto` | Graph direction (`true` / `false`) |
 | `reverseEdges` | `false` | Swaps `u ↔ v` in graph visualizations |
+| `visualizeAs` | `'auto'` | `'auto' \| 'grid' \| 'graph' \| 'plane'` — explicitly chooses how ambiguous 2D arrays are visualized |
 | `gridMode` | `'auto'` | `'auto' \| 'board' \| 'maze' \| 'binary' \| 'sudoku' \| 'numeric' \| 'chess' \| 'plane' \| 'none'` |
 | `gridMapping` | `undefined` | Custom cell labels and hex/chalk colors |
-| `forceGrid` | `false` | Forces 1D primitive arrays and small/non-square 2D arrays to render as an ASCII grid |
+| `forceGrid` | `false` | Forces 1D primitive arrays and small/non-square 2D arrays to render as an ASCII grid (also overrides graph detection on inputs) |
+| `forceGraph` | `false` | Forces 2D numeric/string edge-list arrays to render as a graph |
 
 ### `CompareOptions` (`runCompare`)
 

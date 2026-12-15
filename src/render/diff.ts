@@ -17,6 +17,7 @@ import {
   normalizeGridMatrix,
   GridMode,
   GridMapping,
+  VisualizeAs,
 } from "#render/display.js";
 
 /**
@@ -206,9 +207,13 @@ export function renderTreeDiff(
 export interface DiffOptions {
   actualInput?: any[];
   visualizeOutput?: boolean;
+  visualizeAs?: VisualizeAs;
   gridMode?: GridMode;
   gridMapping?: GridMapping;
   forceGrid?: boolean;
+  forceGraph?: boolean;
+  isDirected?: boolean;
+  reverseEdges?: boolean;
 }
 
 /**
@@ -277,11 +282,27 @@ export function renderDiff(
   expected: unknown,
   options?: DiffOptions,
 ): { expLine: string; gotLine: string; hint: string } {
+  const forceGraph = options?.visualizeAs === "graph" || Boolean(options?.forceGraph);
+  const forceGrid = options?.visualizeAs === "grid" || Boolean(options?.forceGrid);
+
+  // Forced graph diff (when visualizeAs === "graph" or forceGraph is true)
+  if (options?.visualizeOutput !== false && forceGraph) {
+    const isExpEdgeList = Array.isArray(expected) && expected.length > 0 && Array.isArray(expected[0]);
+    const isActEdgeList = Array.isArray(actual) && actual.length > 0 && Array.isArray(actual[0]);
+    if (isExpEdgeList || isActEdgeList) {
+      return {
+        expLine: isExpEdgeList ? serializeForDisplay(expected, options) : chalk.green(serializeForDisplay(expected, { ...options, visualizeOutput: false })),
+        gotLine: isActEdgeList ? serializeForDisplay(actual, options) : chalk.red(serializeForDisplay(actual, { ...options, visualizeOutput: false })),
+        hint: "",
+      };
+    }
+  }
+
   // Chessboard & Matrix Grid diff (only if visualizeOutput !== false and gridMode !== "none")
   if (options?.visualizeOutput !== false && options?.gridMode !== "none") {
     // Chessboard list diff (e.g. N-Queens solution sets) — check before isMatrixGrid
     // because string[][] solutions also match isMatrixGrid.
-    if (isChessBoardList(expected) || isChessBoardList(actual)) {
+    if (!forceGrid && (isChessBoardList(expected) || isChessBoardList(actual))) {
       const expLine = isChessBoardList(expected)
         ? chessBoardsToString(expected)
         : serializeForDisplay(expected, options);
@@ -296,7 +317,7 @@ export function renderDiff(
     }
 
     // Single chessboard diff
-    if (isChessBoard(expected) || isChessBoard(actual)) {
+    if (!forceGrid && (isChessBoard(expected) || isChessBoard(actual))) {
       const expLine = isChessBoard(expected)
         ? matrixToString(expected, { mode: "chess" })
         : serializeForDisplay(expected, options);
@@ -306,20 +327,20 @@ export function renderDiff(
       return { expLine, gotLine, hint: "" };
     }
 
-    const isExpGrid = isMatrixGrid(expected, options?.actualInput) || Boolean(options?.forceGrid && isForceableGrid(expected));
-    const isActGrid = isMatrixGrid(actual, options?.actualInput) || Boolean(options?.forceGrid && isForceableGrid(actual));
+    const isExpGrid = isMatrixGrid(expected, options?.actualInput) || Boolean(forceGrid && isForceableGrid(expected));
+    const isActGrid = isMatrixGrid(actual, options?.actualInput) || Boolean(forceGrid && isForceableGrid(actual));
 
     if (isExpGrid && isActGrid) {
       return renderMatrixDiff(
-        options?.forceGrid ? normalizeGridMatrix(actual) : (actual as any[][]),
-        options?.forceGrid ? normalizeGridMatrix(expected) : (expected as any[][]),
+        forceGrid ? normalizeGridMatrix(actual) : (actual as any[][]),
+        forceGrid ? normalizeGridMatrix(expected) : (expected as any[][]),
         options?.gridMode,
         options?.gridMapping,
       );
     }
     if (isExpGrid && !isActGrid) {
       const expLine = matrixToString(
-        options?.forceGrid ? normalizeGridMatrix(expected) : (expected as any[][]),
+        forceGrid ? normalizeGridMatrix(expected) : (expected as any[][]),
         {
           mode: options?.gridMode ?? "auto",
           gridMapping: options?.gridMapping,
@@ -330,7 +351,7 @@ export function renderDiff(
     }
     if (!isExpGrid && isActGrid) {
       const gotLine = matrixToString(
-        options?.forceGrid ? normalizeGridMatrix(actual) : (actual as any[][]),
+        forceGrid ? normalizeGridMatrix(actual) : (actual as any[][]),
         {
           mode: options?.gridMode ?? "auto",
           gridMapping: options?.gridMapping,

@@ -290,7 +290,7 @@ export function isEdgeListParam(pName: string, matrix: any[][]): boolean {
   if (!Array.isArray(matrix) || matrix.length === 0) return false;
 
   const edgeParamRegex = /edge|prereq|flight|time|connection|adj/i;
-  const nonEdgeParamRegex = /grid|board|matrix|table|interval|point|range|pair|coord/i;
+  const nonEdgeParamRegex = /grid|board|matrix|table|interval|point|range|pair|coord|land|island|image|maze|ocean|height/i;
 
   if (nonEdgeParamRegex.test(pName)) return false;
   if (edgeParamRegex.test(pName)) return true;

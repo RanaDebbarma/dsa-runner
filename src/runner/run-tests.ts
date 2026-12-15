@@ -57,6 +57,8 @@ export function runTests<F extends (...args: any[]) => any>(
   const suiteGridMode = typeof options === "object" ? options?.gridMode : undefined;
   const suiteGridMapping = typeof options === "object" ? options?.gridMapping : undefined;
   const suiteForceGrid = typeof options === "object" ? options?.forceGrid : undefined;
+  const suiteForceGraph = typeof options === "object" ? options?.forceGraph : undefined;
+  const suiteVisualizeAs = typeof options === "object" ? options?.visualizeAs : undefined;
   const suiteRawOutput = typeof options === "object" ? (options?.rawOutput ?? options?.prettyOutput ?? false) : false;
   const suiteHideBigOutput = typeof options === "object"
     ? (options?.hideBigOutput ?? options?.hideLargeOutput ?? false)
@@ -119,6 +121,10 @@ export function runTests<F extends (...args: any[]) => any>(
     const effectiveGridMode = test.gridMode ?? suiteGridMode;
     const effectiveGridMapping = test.gridMapping ?? suiteGridMapping;
     const effectiveForceGrid = test.forceGrid ?? suiteForceGrid;
+    const effectiveForceGraph = test.forceGraph ?? suiteForceGraph;
+    const effectiveVisualizeAs = test.visualizeAs ?? suiteVisualizeAs;
+    const effectiveIsDirected = test.isDirected ?? suiteIsDirected;
+    const effectiveReverseEdges = test.reverseEdges ?? suiteReverseEdges;
     const effectiveRawOutput = testRawOutput ?? testPrettyOutput ?? suiteRawOutput;
     const effectiveHideBigOutput = testHideBigOutput ?? testHideLargeOutput ?? suiteHideBigOutput;
     const effectiveHideOutput = testHideOutput ?? suiteHideOutput;
@@ -140,6 +146,12 @@ export function runTests<F extends (...args: any[]) => any>(
           suiteGridMode,
           test.gridMapping,
           suiteGridMapping,
+          test.forceGrid,
+          suiteForceGrid,
+          test.forceGraph,
+          suiteForceGraph,
+          test.visualizeAs,
+          suiteVisualizeAs,
         );
       } catch {
         console.log(JSON.stringify(input.map(formatValue)));
@@ -174,6 +186,10 @@ export function runTests<F extends (...args: any[]) => any>(
         effectiveHideOutput,
         effectiveShowOutput,
         effectiveForceGrid,
+        effectiveForceGraph,
+        effectiveVisualizeAs,
+        effectiveIsDirected,
+        effectiveReverseEdges,
       );
     });
 

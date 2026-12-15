@@ -21,6 +21,9 @@ import {
   TreeHighlightMap,
   GridMode,
   GridMapping,
+  VisualizeAs,
+  isForceableGrid,
+  normalizeGridMatrix,
   detectGridMode,
   padEndVisible,
   stripAnsi,
@@ -68,6 +71,12 @@ export function renderInputBlock(
   suiteGridMode?: GridMode,
   testGridMapping?: GridMapping,
   suiteGridMapping?: GridMapping,
+  testForceGrid?: boolean,
+  suiteForceGrid?: boolean,
+  testForceGraph?: boolean,
+  suiteForceGraph?: boolean,
+  testVisualizeAs?: VisualizeAs,
+  suiteVisualizeAs?: VisualizeAs,
 ): void {
   const paramNames = getParamNames(fn);
   const formattedInputs = input.map(formatValue);
@@ -82,6 +91,23 @@ export function renderInputBlock(
     const formattedVal = formattedInputs[i];
     const pName = paramNames[i] || `param${i + 1}`;
     const resolvedDirected = resolveIsDirected(pName, testIsDirected, suiteIsDirected, fn.name);
+    const resolvedGridMode = testGridMode ?? suiteGridMode ?? "auto";
+    const resolvedForceGrid = testForceGrid ?? suiteForceGrid ?? false;
+    const resolvedForceGraph = testForceGraph ?? suiteForceGraph ?? false;
+    const resolvedVisualizeAs = testVisualizeAs ?? suiteVisualizeAs ?? "auto";
+
+    const is2DArray = Array.isArray(rawVal) && rawVal.length > 0 && Array.isArray(rawVal[0]);
+    const isForceable1DGrid = !is2DArray && (resolvedForceGrid || resolvedVisualizeAs === "grid") && isForceableGrid(rawVal);
+
+    const shouldRenderGraph =
+      visualizeInput &&
+      is2DArray &&
+      (resolvedVisualizeAs === "graph" ||
+        (resolvedVisualizeAs === "auto" &&
+          (resolvedForceGraph ||
+            (!resolvedForceGrid &&
+              (resolvedGridMode === "auto" || resolvedGridMode === "none") &&
+              (isStringEdgeList(rawVal) || isEdgeListParam(pName, rawVal))))));
 
     if (visualizeInput) {
       if (i === 0) {
@@ -121,8 +147,8 @@ export function renderInputBlock(
         }
       }
 
-      if (Array.isArray(rawVal) && rawVal.length > 0 && Array.isArray(rawVal[0])) {
-        if (isEdgeListParam(pName, rawVal)) {
+      if (is2DArray || isForceable1DGrid) {
+        if (shouldRenderGraph) {
           const resolvedReverse = testReverseEdges ?? suiteReverseEdges ?? false;
           if (isStringEdgeList(rawVal)) {
             console.log(edgeListStringGraphToString(rawVal, pName, resolvedDirected));
@@ -130,32 +156,38 @@ export function renderInputBlock(
             console.log(edgeListGraphToString(rawVal, pName, undefined, resolvedDirected, resolvedReverse));
           }
           console.log();
-        } else {
-          const resolvedGridMode = testGridMode ?? suiteGridMode ?? "auto";
-          if (resolvedGridMode === "plane" && isPointList(rawVal)) {
-            const modeLabel = `${chalk.gray("mode: ")}${chalk.cyan("plane")}`;
-            console.log(`${chalk.gray(`${pName} (${rawVal.length} pts · `)}${modeLabel}${chalk.gray("):")}`);
-            console.log(indentAll(planeToString(rawVal), 2));
-            console.log();
-          } else {
-            const effectiveMode = resolvedGridMode === "auto" ? detectGridMode(rawVal) : resolvedGridMode;
-            const effectiveGridMapping = testGridMapping ?? suiteGridMapping;
-            const modeColor =
-              effectiveMode === "board" ? chalk.hex("#ffeaa7") :
-              effectiveMode === "maze" ? chalk.hex("#00cec9") :
-              effectiveMode === "binary" ? chalk.hex("#55efc4") :
-              effectiveMode === "sudoku" ? chalk.hex("#fdcb6e") :
-              effectiveMode === "chess" ? chalk.hex("#f1c40f") :
-              chalk.cyan;
+        } else if (
+          (resolvedVisualizeAs === "plane" || (resolvedVisualizeAs === "auto" && resolvedGridMode === "plane")) &&
+          isPointList(rawVal)
+        ) {
+          const modeLabel = `${chalk.gray("mode: ")}${chalk.cyan("plane")}`;
+          console.log(`${chalk.gray(`${pName} (${rawVal.length} pts · `)}${modeLabel}${chalk.gray("):")}`);
+          console.log(indentAll(planeToString(rawVal), 2));
+          console.log();
+        } else if (resolvedGridMode !== "none" || resolvedForceGrid || resolvedVisualizeAs === "grid") {
+          const gridMatrix = is2DArray ? rawVal : normalizeGridMatrix(rawVal);
+          const effectiveMode = resolvedGridMode === "auto" || resolvedGridMode === "none"
+            ? detectGridMode(gridMatrix)
+            : resolvedGridMode;
+          const effectiveGridMapping = testGridMapping ?? suiteGridMapping;
+          const modeColor =
+            effectiveMode === "board" ? chalk.hex("#ffeaa7") :
+            effectiveMode === "maze" ? chalk.hex("#00cec9") :
+            effectiveMode === "binary" ? chalk.hex("#55efc4") :
+            effectiveMode === "sudoku" ? chalk.hex("#fdcb6e") :
+            effectiveMode === "chess" ? chalk.hex("#f1c40f") :
+            chalk.cyan;
 
-            const modeLabel = resolvedGridMode === "auto"
-              ? `${chalk.gray("auto: ")}${modeColor(effectiveMode)}`
-              : `${chalk.gray("mode: ")}${modeColor(resolvedGridMode)}`;
+          const modeLabel = resolvedGridMode === "auto" || resolvedGridMode === "none"
+            ? `${chalk.gray("auto: ")}${modeColor(effectiveMode)}`
+            : `${chalk.gray("mode: ")}${modeColor(resolvedGridMode)}`;
 
-            console.log(`${chalk.gray(`${pName} (${rawVal.length}x${rawVal[0].length} · `)}${modeLabel}${chalk.gray("):")}`);
-            console.log(indentAll(matrixToString(rawVal, { mode: resolvedGridMode, gridMapping: effectiveGridMapping }), 2));
-            console.log();
-          }
+          console.log(`${chalk.gray(`${pName} (${gridMatrix.length}x${gridMatrix[0].length} · `)}${modeLabel}${chalk.gray("):")}`);
+          console.log(indentAll(matrixToString(gridMatrix, {
+            mode: resolvedGridMode === "none" ? "auto" : resolvedGridMode,
+            gridMapping: effectiveGridMapping,
+          }), 2));
+          console.log();
         }
       } else if (rawVal instanceof GraphNode) {
         console.log(graphToString(rawVal, pName, resolvedDirected));
@@ -171,7 +203,7 @@ export function renderInputBlock(
         serialized = JSON.stringify(formattedVal);
       } else if (typeof rawVal === "string") {
         serialized = `"${rawVal}"`;
-      } else if (visualizeInput && Array.isArray(rawVal) && (isStringEdgeList(rawVal) || isEdgeListParam(paramNames[i] || "", rawVal))) {
+      } else if (shouldRenderGraph) {
         continue;
       } else if (Array.isArray(rawVal)) {
         serialized = JSON.stringify(formattedVal);
@@ -254,8 +286,22 @@ export function renderResultBlock(
   hideOutput: boolean | "omit" = false,
   showOutput: boolean = true,
   forceGrid?: boolean,
+  forceGraph?: boolean,
+  visualizeAs?: VisualizeAs,
+  isDirected?: boolean,
+  reverseEdges?: boolean,
 ): void {
-  const displayOpts = { actualInput, visualizeOutput, gridMode, gridMapping, forceGrid };
+  const displayOpts = {
+    actualInput,
+    visualizeOutput,
+    visualizeAs,
+    gridMode,
+    gridMapping,
+    forceGrid,
+    forceGraph,
+    isDirected,
+    reverseEdges,
+  };
   const isRaw = Boolean(rawOutput);
   const breakLength = typeof rawOutput === "number" ? rawOutput : 40;
 
