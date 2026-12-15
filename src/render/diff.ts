@@ -277,8 +277,35 @@ export function renderDiff(
   expected: unknown,
   options?: DiffOptions,
 ): { expLine: string; gotLine: string; hint: string } {
-  // Matrix Grid diff (only if visualizeOutput !== false and gridMode !== "none")
+  // Chessboard & Matrix Grid diff (only if visualizeOutput !== false and gridMode !== "none")
   if (options?.visualizeOutput !== false && options?.gridMode !== "none") {
+    // Chessboard list diff (e.g. N-Queens solution sets) — check before isMatrixGrid
+    // because string[][] solutions also match isMatrixGrid.
+    if (isChessBoardList(expected) || isChessBoardList(actual)) {
+      const expLine = isChessBoardList(expected)
+        ? chessBoardsToString(expected)
+        : serializeForDisplay(expected, options);
+      const gotLine = isChessBoardList(actual)
+        ? chessBoardsToString(actual)
+        : serializeForDisplay(actual, options);
+      let hint = "";
+      if (Array.isArray(actual) && Array.isArray(expected) && actual.length !== expected.length) {
+        hint = `expected ${expected.length} solution(s), got ${actual.length}`;
+      }
+      return { expLine, gotLine, hint };
+    }
+
+    // Single chessboard diff
+    if (isChessBoard(expected) || isChessBoard(actual)) {
+      const expLine = isChessBoard(expected)
+        ? matrixToString(expected, { mode: "chess" })
+        : serializeForDisplay(expected, options);
+      const gotLine = isChessBoard(actual)
+        ? matrixToString(actual, { mode: "chess" })
+        : serializeForDisplay(actual, options);
+      return { expLine, gotLine, hint: "" };
+    }
+
     const isExpGrid = isMatrixGrid(expected, options?.actualInput) || Boolean(options?.forceGrid && isForceableGrid(expected));
     const isActGrid = isMatrixGrid(actual, options?.actualInput) || Boolean(options?.forceGrid && isForceableGrid(actual));
 
@@ -312,32 +339,6 @@ export function renderDiff(
       const { expLine, hint } = renderDiff(actual, expected, { ...options, visualizeOutput: false });
       return { expLine, gotLine, hint };
     }
-  }
-
-  // Chessboard list diff (e.g. N-Queens solution sets)
-  if (isChessBoardList(expected) || isChessBoardList(actual)) {
-    const expLine = isChessBoardList(expected)
-      ? chessBoardsToString(expected)
-      : serializeForDisplay(expected, options);
-    const gotLine = isChessBoardList(actual)
-      ? chessBoardsToString(actual)
-      : serializeForDisplay(actual, options);
-    let hint = "";
-    if (Array.isArray(actual) && Array.isArray(expected) && actual.length !== expected.length) {
-      hint = `expected ${expected.length} solution(s), got ${actual.length}`;
-    }
-    return { expLine, gotLine, hint };
-  }
-
-  // Single chessboard diff
-  if (isChessBoard(expected) || isChessBoard(actual)) {
-    const expLine = isChessBoard(expected)
-      ? matrixToString(expected, { mode: "chess" })
-      : serializeForDisplay(expected, options);
-    const gotLine = isChessBoard(actual)
-      ? matrixToString(actual, { mode: "chess" })
-      : serializeForDisplay(actual, options);
-    return { expLine, gotLine, hint: "" };
   }
 
   // Array / TypedArray diff
