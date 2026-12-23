@@ -334,7 +334,7 @@ function formatWrappedAnsiArrayLines(
   return lines;
 }
 
-function wrapSingleLineOutput(text: string, maxWidth: number): string {
+export function wrapSingleLineOutput(text: string, maxWidth: number): string {
   if (text.includes("\n")) return text;
   if (stripAnsi(text).length <= maxWidth) return text;
   const parsed = splitTopLevelAnsiArray(text);

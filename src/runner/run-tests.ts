@@ -18,6 +18,7 @@ import {
   renderInputBlock,
   renderResultBlock,
   printCardBlockColumns,
+  wrapSingleLineOutput,
 } from "./cards.js";
 
 /**
@@ -168,7 +169,16 @@ export function runTests<F extends (...args: any[]) => any>(
 
     const resultLines = captureLines(() => {
       if (!effectiveHideLogs) {
-        printConsoleOutput(execution.logs);
+        const termWidth = process.stdout.columns || 80;
+        const maxIndentedWidth = Math.max(16, termWidth - 6);
+        printConsoleOutput(
+          execution.logs.map((entry) =>
+            entry
+              .split("\n")
+              .map((line) => wrapSingleLineOutput(line, maxIndentedWidth))
+              .join("\n"),
+          ),
+        );
       }
       renderResultBlock(
         passed,

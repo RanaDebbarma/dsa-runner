@@ -183,7 +183,7 @@ Individual test cases also accept `unordered`, `anyOf`, `isDirected`, `reverseEd
 | `showHeader` | `true` | Displays the `RUNS fn()` banner |
 | `visualizeInput` | `true` | Renders ASCII diagrams for trees, grids, and graphs |
 | `visualizeOutput` | `true` | Renders visual tables/structures for outputs and diffs (auto-wraps long single-line outputs/diffs to fit terminal width without affecting visualizers) |
-| `showStringInput` | `true` | Prints `param = value` lines (drops values > 30 chars below the label and greedily wraps long arrays/strings to fit terminal width without affecting visualizers or logs) |
+| `showStringInput` | `true` | Prints `param = value` lines (drops values > 30 chars below the label and greedily wraps long arrays/strings to fit terminal width without affecting visualizers) |
 | `unordered` | `false` | Order-insensitive 1D/2D array comparison and diff highlighting (green = matched, magenta = missing, red = unexpected) |
 | `compare` | `undefined` | Custom comparator `(actual, expected, actualInput) => boolean` |
 | `showHint` | `true` | Shows wrapped index/missing mismatch hint on failure |
@@ -191,7 +191,7 @@ Individual test cases also accept `unordered`, `anyOf`, `isDirected`, `reverseEd
 | `hideBigOutput` | `false` | Collapses large outputs to `<hidden (N items)>` (or `"omit"`) |
 | `hideOutput` | `false` | Hides all outputs (`true` or `"omit"`) |
 | `showOutput` | `true` | When `false`, suppresses output display |
-| `hideLogs` | `false` | When `true`, hides captured `console.log` output |
+| `hideLogs` | `false` | When `true`, hides captured `console.log` output (otherwise wraps long lines to fit terminal width) |
 | `isDirected` | `auto` | Graph direction (`true` / `false`) |
 | `reverseEdges` | `false` | Swaps `u ↔ v` in graph visualizations |
 | `visualizeAs` | `'auto'` | `'auto' \| 'grid' \| 'graph' \| 'plane'` — explicitly chooses how ambiguous 2D arrays are visualized |
