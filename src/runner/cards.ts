@@ -54,6 +54,100 @@ export function resolveIsDirected(
   return false;
 }
 
+function wrapPlainText(text: string, width: number): string[] {
+  const maxW = Math.max(8, width);
+  const chunks: string[] = [];
+  let remaining = text;
+
+  while (remaining.length > maxW) {
+    // Prefer breaking after a space or comma within the last half of the line
+    const slice = remaining.slice(0, maxW);
+    const breakAt = Math.max(
+      slice.lastIndexOf(" "),
+      slice.lastIndexOf(","),
+    );
+    const splitIdx = breakAt >= Math.floor(maxW / 2) ? breakAt + 1 : maxW;
+    chunks.push(remaining.slice(0, splitIdx).trimEnd());
+    remaining = remaining.slice(splitIdx).trimStart();
+  }
+
+  if (remaining.length > 0) {
+    chunks.push(remaining);
+  }
+  return chunks;
+}
+
+function logWrappedStringInput(
+  paramName: string,
+  rawVal: unknown,
+  serialized: string,
+  maxWidth: number,
+): void {
+  const plainPrefix = `${paramName} = `;
+  if (plainPrefix.length + serialized.length <= maxWidth) {
+    console.log(`${chalk.cyan(paramName)} ${chalk.gray("=")} ${chalk.white(serialized)}`);
+    return;
+  }
+
+  if (Array.isArray(rawVal) && rawVal.length > 0) {
+    const isCompactPrimitives = rawVal.every(
+      (el) => typeof el === "number" || typeof el === "boolean" || el === null,
+    );
+
+    console.log(`${chalk.cyan(paramName)} ${chalk.gray("=")} ${chalk.white("[")}`);
+    if (isCompactPrimitives) {
+      let current = "  ";
+      for (let idx = 0; idx < rawVal.length; idx++) {
+        const token = `${JSON.stringify(formatValue(rawVal[idx]))}${idx < rawVal.length - 1 ? ", " : ""}`;
+        if (current.length > 2 && current.length + token.length > maxWidth) {
+          console.log(chalk.white(current.trimEnd()));
+          current = "  " + token;
+        } else {
+          current += token;
+        }
+      }
+      if (current.trim().length > 0) {
+        console.log(chalk.white(current.trimEnd()));
+      }
+    } else {
+      for (let idx = 0; idx < rawVal.length; idx++) {
+        const itemStr = JSON.stringify(formatValue(rawVal[idx]));
+        const comma = idx < rawVal.length - 1 ? "," : "";
+        const itemLine = `  ${itemStr}${comma}`;
+        if (itemLine.length <= maxWidth) {
+          console.log(chalk.white(itemLine));
+        } else {
+          for (const chunk of wrapPlainText(itemStr + comma, maxWidth - 2)) {
+            console.log(chalk.white(`  ${chunk}`));
+          }
+        }
+      }
+    }
+    console.log(chalk.white("]"));
+    return;
+  }
+
+  const firstWidth = maxWidth - plainPrefix.length;
+  if (firstWidth >= 16) {
+    const firstSlice = serialized.slice(0, firstWidth);
+    const breakAt = Math.max(firstSlice.lastIndexOf(" "), firstSlice.lastIndexOf(","));
+    const splitIdx = breakAt >= Math.floor(firstWidth / 2) ? breakAt + 1 : firstWidth;
+    const head = serialized.slice(0, splitIdx).trimEnd();
+    const rest = serialized.slice(splitIdx).trimStart();
+    console.log(`${chalk.cyan(paramName)} ${chalk.gray("=")} ${chalk.white(head)}`);
+    if (rest.length > 0) {
+      for (const chunk of wrapPlainText(rest, maxWidth - 2)) {
+        console.log(chalk.white(`  ${chunk}`));
+      }
+    }
+  } else {
+    console.log(`${chalk.cyan(paramName)} ${chalk.gray("=")}`);
+    for (const chunk of wrapPlainText(serialized, maxWidth - 2)) {
+      console.log(chalk.white(`  ${chunk}`));
+    }
+  }
+}
+
 /**
  * Renders the visual and text input block for a single test case.
  * Handles tree subnode highlights, 2D grids, edge lists, and GraphNodes.
@@ -210,7 +304,9 @@ export function renderInputBlock(
       } else {
         serialized = String(formattedVal);
       }
-      console.log(`${chalk.cyan(paramNames[i])} ${chalk.gray("=")} ${chalk.white(serialized)}`);
+      const termWidth = process.stdout.columns || 80;
+      const maxInnerWidth = Math.max(20, termWidth - 4);
+      logWrappedStringInput(paramNames[i], rawVal, serialized, maxInnerWidth);
     }
   }
 }

@@ -183,7 +183,7 @@ Individual test cases also accept `unordered`, `anyOf`, `isDirected`, `reverseEd
 | `showHeader` | `true` | Displays the `RUNS fn()` banner |
 | `visualizeInput` | `true` | Renders ASCII diagrams for trees, grids, and graphs |
 | `visualizeOutput` | `true` | Renders visual tables/structures for outputs and diffs |
-| `showStringInput` | `true` | Prints `param = value` lines |
+| `showStringInput` | `true` | Prints `param = value` lines (auto-wraps long inputs to fit terminal width without affecting visualizers or logs) |
 | `unordered` | `false` | Order-insensitive 1D/2D array comparison |
 | `compare` | `undefined` | Custom comparator `(actual, expected, actualInput) => boolean` |
 | `showHint` | `true` | Shows index mismatch hint on failure |
@@ -209,7 +209,7 @@ Individual test cases also accept `unordered`, `anyOf`, `isDirected`, `reverseEd
 | `compareFormat` | `'multiplier'` | `'multiplier'` (`1.00×`), `'percent'` (`+120%`), `'none'`, or `false` |
 | `summaryOnly` | `true` | Set `false` (or `showTests: true`) to print per-test timing rows |
 | `showFastest` | `true` | Shows `◀` next to the fastest implementation |
-| `showStringInput` | `true` | Includes inline `param = value` in per-test headers |
+| `showStringInput` | `true` | Includes inline `param = value` in per-test headers (auto-wraps long inputs to fit terminal width) |
 | `showHeader` | `auto` | Shown automatically when `fnLabel` uses numbers |
 | `unordered` | `false` | Order-insensitive array comparison across all functions |
 | `compare` | `undefined` | Custom comparator across all functions |
