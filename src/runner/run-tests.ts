@@ -190,6 +190,7 @@ export function runTests<F extends (...args: any[]) => any>(
         effectiveVisualizeAs,
         effectiveIsDirected,
         effectiveReverseEdges,
+        isUnordered,
       );
     });
 

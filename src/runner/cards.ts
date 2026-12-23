@@ -54,6 +54,335 @@ export function resolveIsDirected(
   return false;
 }
 
+const ANSI_SGR_REGEX = /(\u001b\[[0-9;]*m)/;
+
+interface SgrState {
+  fg?: string;
+  bg?: string;
+  bold?: string;
+  dim?: string;
+  italic?: string;
+  underline?: string;
+  other: string[];
+}
+
+function emptySgrState(): SgrState {
+  return { other: [] };
+}
+
+function updateSgrState(state: SgrState, seq: string): SgrState {
+  const matches = seq.match(/\u001b\[[0-9;]*m/g);
+  if (!matches) return state;
+
+  const next: SgrState = { ...state, other: [...state.other] };
+  for (const m of matches) {
+    const inner = m.slice(2, -1);
+    if (inner === "" || inner === "0") {
+      next.fg = undefined;
+      next.bg = undefined;
+      next.bold = undefined;
+      next.dim = undefined;
+      next.italic = undefined;
+      next.underline = undefined;
+      next.other = [];
+    } else if (inner === "39") {
+      next.fg = undefined;
+    } else if (inner === "49") {
+      next.bg = undefined;
+    } else if (inner === "22") {
+      next.bold = undefined;
+      next.dim = undefined;
+    } else if (inner === "23") {
+      next.italic = undefined;
+    } else if (inner === "24") {
+      next.underline = undefined;
+    } else if (inner === "1") {
+      next.bold = m;
+    } else if (inner === "2") {
+      next.dim = m;
+    } else if (inner === "3") {
+      next.italic = m;
+    } else if (inner === "4") {
+      next.underline = m;
+    } else if (/^(?:3[0-7]|9[0-7]|38;)/.test(inner)) {
+      next.fg = m;
+    } else if (/^(?:4[0-7]|10[0-7]|48;)/.test(inner)) {
+      next.bg = m;
+    } else {
+      next.other.push(m);
+    }
+  }
+  return next;
+}
+
+function serializeSgrState(state: SgrState): string {
+  return [
+    state.bold ?? "",
+    state.dim ?? "",
+    state.italic ?? "",
+    state.underline ?? "",
+    state.fg ?? "",
+    state.bg ?? "",
+    ...state.other,
+  ].join("");
+}
+
+function wrapAnsiText(text: string, width: number): string[] {
+  // Never wrap multi-line strings (preserves ASCII visualizers untouched)
+  if (text.includes("\n")) return text.split("\n");
+  const maxW = Math.max(8, width);
+  if (stripAnsi(text).length <= maxW) return [text];
+
+  const parts = text.split(ANSI_SGR_REGEX);
+  const chars: { ch: string; seqsBefore: string }[] = [];
+  let pendingSeqs = "";
+
+  for (const part of parts) {
+    if (!part) continue;
+    if (part.startsWith("\u001b[") && part.endsWith("m")) {
+      pendingSeqs += part;
+    } else {
+      for (const ch of part) {
+        chars.push({ ch, seqsBefore: pendingSeqs });
+        pendingSeqs = "";
+      }
+    }
+  }
+  const trailingSeq = pendingSeqs;
+
+  const lines: string[] = [];
+  let state = emptySgrState();
+  let idx = 0;
+
+  while (idx < chars.length) {
+    const remaining = chars.length - idx;
+    if (remaining <= maxW) {
+      let line = serializeSgrState(state);
+      for (let i = idx; i < chars.length; i++) {
+        const item = chars[i];
+        line += item.seqsBefore + item.ch;
+        if (item.seqsBefore) state = updateSgrState(state, item.seqsBefore);
+      }
+      line += trailingSeq;
+      if (serializeSgrState(state) && !line.endsWith("\u001b[0m")) {
+        line += "\u001b[0m";
+      }
+      lines.push(line);
+      break;
+    }
+
+    const half = Math.floor(maxW / 2);
+    let breakAt = -1;
+    for (let i = maxW - 1; i >= half; i--) {
+      const ch = chars[idx + i].ch;
+      if (ch === " " || ch === ",") {
+        breakAt = i;
+        break;
+      }
+    }
+    const count = breakAt >= half ? breakAt + 1 : maxW;
+
+    let line = serializeSgrState(state);
+    for (let i = 0; i < count; i++) {
+      const item = chars[idx + i];
+      line += item.seqsBefore + item.ch;
+      if (item.seqsBefore) state = updateSgrState(state, item.seqsBefore);
+    }
+    line = line.replace(/ +((?:\u001b\[[0-9;]*m)*)$/, "$1");
+    if (serializeSgrState(state)) {
+      line += "\u001b[0m";
+    }
+    lines.push(line);
+
+    idx += count;
+    while (idx < chars.length && chars[idx].ch === " ") {
+      if (chars[idx].seqsBefore) state = updateSgrState(state, chars[idx].seqsBefore);
+      idx++;
+    }
+  }
+
+  return lines.length > 0 ? lines : [text];
+}
+
+function splitTopLevelAnsiArray(text: string): { prefix: string; items: string[]; suffix: string } | null {
+  const plainTrimmed = stripAnsi(text).trim();
+  if (!plainTrimmed.startsWith("[") || !plainTrimmed.endsWith("]")) return null;
+
+  const trimmed = text.trim();
+  const items: string[] = [];
+  let prefix = "";
+  let suffix = "";
+  let current = "";
+  let depth = 0;
+  let inString = false;
+  let escaped = false;
+  let started = false;
+  let i = 0;
+
+  while (i < trimmed.length) {
+    // Preserve ANSI SGR sequences verbatim without affecting syntax tracking
+    if (trimmed[i] === "\u001b" && trimmed[i + 1] === "[") {
+      const mEnd = trimmed.indexOf("m", i + 2);
+      if (mEnd !== -1) {
+        const seq = trimmed.slice(i, mEnd + 1);
+        if (started) current += seq;
+        else prefix += seq;
+        i = mEnd + 1;
+        continue;
+      }
+    }
+
+    const ch = trimmed[i];
+    if (!started) {
+      if (ch === "[") {
+        started = true;
+        i++;
+        continue;
+      }
+      return null;
+    }
+
+    if (inString) {
+      current += ch;
+      if (escaped) {
+        escaped = false;
+      } else if (ch === "\\") {
+        escaped = true;
+      } else if (ch === '"') {
+        inString = false;
+      }
+      i++;
+      continue;
+    }
+
+    if (ch === '"') {
+      inString = true;
+      current += ch;
+    } else if (ch === "[" || ch === "{") {
+      depth++;
+      current += ch;
+    } else if (ch === "]" || ch === "}") {
+      if (depth === 0) {
+        if (ch !== "]") return null;
+        // Ensure nothing non-ANSI/non-whitespace follows the outer closing bracket
+        const rest = trimmed.slice(i + 1);
+        if (stripAnsi(rest).trim().length > 0) return null;
+        suffix = rest.trim();
+        const last = current.trim();
+        if (last.length > 0) items.push(last);
+        return { prefix, items, suffix };
+      }
+      depth--;
+      current += ch;
+    } else if (ch === "," && depth === 0) {
+      const part = current.trim();
+      if (part.length > 0) items.push(part);
+      current = "";
+    } else {
+      current += ch;
+    }
+    i++;
+  }
+
+  return null;
+}
+
+function formatWrappedAnsiArrayLines(
+  items: string[],
+  maxWidth: number,
+  prefix: string = "",
+  suffix: string = "",
+): string[] {
+  const lines: string[] = [`${prefix}[`];
+  let current = "  ";
+  let currentVisLen = 2;
+
+  for (let idx = 0; idx < items.length; idx++) {
+    const item = items[idx];
+    const isLast = idx === items.length - 1;
+    const sep = isLast ? "" : ", ";
+    const token = item + sep;
+    const itemVisLen = stripAnsi(item).length + (isLast ? 0 : 1);
+
+    if (2 + itemVisLen <= maxWidth) {
+      if (currentVisLen > 2 && currentVisLen + itemVisLen > maxWidth) {
+        lines.push(current.replace(/ +$/, ""));
+        current = "  " + token;
+        currentVisLen = 2 + stripAnsi(token).length;
+      } else {
+        current += token;
+        currentVisLen += stripAnsi(token).length;
+      }
+    } else {
+      if (currentVisLen > 2) {
+        lines.push(current.replace(/ +$/, ""));
+        current = "  ";
+        currentVisLen = 2;
+      }
+      const comma = isLast ? "" : ",";
+      for (const chunk of wrapAnsiText(item + comma, maxWidth - 2)) {
+        lines.push(`  ${chunk}`);
+      }
+    }
+  }
+
+  if (currentVisLen > 2) {
+    lines.push(current.replace(/ +$/, ""));
+  }
+
+  lines.push(`]${suffix}`);
+  return lines;
+}
+
+function wrapSingleLineOutput(text: string, maxWidth: number): string {
+  if (text.includes("\n")) return text;
+  if (stripAnsi(text).length <= maxWidth) return text;
+  const parsed = splitTopLevelAnsiArray(text);
+  if (parsed && parsed.items.length > 0) {
+    return formatWrappedAnsiArrayLines(parsed.items, maxWidth, parsed.prefix, parsed.suffix).join("\n");
+  }
+  return wrapAnsiText(text, maxWidth).join("\n");
+}
+
+function formatWrappedArrayLines(rawArr: any[], maxWidth: number): string[] {
+  const lines: string[] = ["["];
+  let current = "  ";
+
+  for (let idx = 0; idx < rawArr.length; idx++) {
+    const itemStr = JSON.stringify(formatValue(rawArr[idx]));
+    const isLast = idx === rawArr.length - 1;
+    const suffix = isLast ? "" : ", ";
+    const token = itemStr + suffix;
+
+    // If the single item fits on its own indented line, pack greedily
+    if (2 + token.trimEnd().length <= maxWidth) {
+      if (current.length > 2 && current.length + token.trimEnd().length > maxWidth) {
+        lines.push(current.trimEnd());
+        current = "  " + token;
+      } else {
+        current += token;
+      }
+    } else {
+      // Flush any packed items before wrapping an oversized single item
+      if (current.trim().length > 0) {
+        lines.push(current.trimEnd());
+        current = "  ";
+      }
+      const comma = isLast ? "" : ",";
+      for (const chunk of wrapPlainText(itemStr + comma, maxWidth - 2)) {
+        lines.push(`  ${chunk}`);
+      }
+    }
+  }
+
+  if (current.trim().length > 0) {
+    lines.push(current.trimEnd());
+  }
+
+  lines.push("]");
+  return lines;
+}
+
 function wrapPlainText(text: string, width: number): string[] {
   const maxW = Math.max(8, width);
   const chunks: string[] = [];
@@ -83,68 +412,31 @@ function logWrappedStringInput(
   serialized: string,
   maxWidth: number,
 ): void {
+  const maxIndentedWidth = Math.max(16, maxWidth - 2);
   const plainPrefix = `${paramName} = `;
-  if (plainPrefix.length + serialized.length <= maxWidth) {
+
+  if (serialized.length <= 30 && plainPrefix.length + serialized.length <= maxWidth) {
     console.log(`${chalk.cyan(paramName)} ${chalk.gray("=")} ${chalk.white(serialized)}`);
     return;
   }
 
-  if (Array.isArray(rawVal) && rawVal.length > 0) {
-    const isCompactPrimitives = rawVal.every(
-      (el) => typeof el === "number" || typeof el === "boolean" || el === null,
-    );
+  console.log(`${chalk.cyan(paramName)} ${chalk.gray("=")}`);
 
-    console.log(`${chalk.cyan(paramName)} ${chalk.gray("=")} ${chalk.white("[")}`);
-    if (isCompactPrimitives) {
-      let current = "  ";
-      for (let idx = 0; idx < rawVal.length; idx++) {
-        const token = `${JSON.stringify(formatValue(rawVal[idx]))}${idx < rawVal.length - 1 ? ", " : ""}`;
-        if (current.length > 2 && current.length + token.length > maxWidth) {
-          console.log(chalk.white(current.trimEnd()));
-          current = "  " + token;
-        } else {
-          current += token;
-        }
-      }
-      if (current.trim().length > 0) {
-        console.log(chalk.white(current.trimEnd()));
-      }
-    } else {
-      for (let idx = 0; idx < rawVal.length; idx++) {
-        const itemStr = JSON.stringify(formatValue(rawVal[idx]));
-        const comma = idx < rawVal.length - 1 ? "," : "";
-        const itemLine = `  ${itemStr}${comma}`;
-        if (itemLine.length <= maxWidth) {
-          console.log(chalk.white(itemLine));
-        } else {
-          for (const chunk of wrapPlainText(itemStr + comma, maxWidth - 2)) {
-            console.log(chalk.white(`  ${chunk}`));
-          }
-        }
-      }
-    }
-    console.log(chalk.white("]"));
+  if (serialized.length <= maxIndentedWidth) {
+    console.log(chalk.white(`  ${serialized}`));
     return;
   }
 
-  const firstWidth = maxWidth - plainPrefix.length;
-  if (firstWidth >= 16) {
-    const firstSlice = serialized.slice(0, firstWidth);
-    const breakAt = Math.max(firstSlice.lastIndexOf(" "), firstSlice.lastIndexOf(","));
-    const splitIdx = breakAt >= Math.floor(firstWidth / 2) ? breakAt + 1 : firstWidth;
-    const head = serialized.slice(0, splitIdx).trimEnd();
-    const rest = serialized.slice(splitIdx).trimStart();
-    console.log(`${chalk.cyan(paramName)} ${chalk.gray("=")} ${chalk.white(head)}`);
-    if (rest.length > 0) {
-      for (const chunk of wrapPlainText(rest, maxWidth - 2)) {
-        console.log(chalk.white(`  ${chunk}`));
-      }
+  if (Array.isArray(rawVal) && rawVal.length > 0) {
+    const lines = formatWrappedArrayLines(rawVal, maxIndentedWidth);
+    for (const line of lines) {
+      console.log(chalk.white(`  ${line}`));
     }
-  } else {
-    console.log(`${chalk.cyan(paramName)} ${chalk.gray("=")}`);
-    for (const chunk of wrapPlainText(serialized, maxWidth - 2)) {
-      console.log(chalk.white(`  ${chunk}`));
-    }
+    return;
+  }
+
+  for (const chunk of wrapPlainText(serialized, maxIndentedWidth)) {
+    console.log(chalk.white(`  ${chunk}`));
   }
 }
 
@@ -386,6 +678,7 @@ export function renderResultBlock(
   visualizeAs?: VisualizeAs,
   isDirected?: boolean,
   reverseEdges?: boolean,
+  unordered?: boolean,
 ): void {
   const displayOpts = {
     actualInput,
@@ -397,6 +690,7 @@ export function renderResultBlock(
     forceGraph,
     isDirected,
     reverseEdges,
+    unordered,
   };
   const isRaw = Boolean(rawOutput);
   const breakLength = typeof rawOutput === "number" ? rawOutput : 40;
@@ -413,6 +707,10 @@ export function renderResultBlock(
     return serializeForDisplay(val, displayOpts);
   };
 
+  const termWidth = process.stdout.columns || 80;
+  const maxInnerWidth = Math.max(20, termWidth - 4);
+  const maxIndentedWidth = Math.max(16, maxInnerWidth - 2);
+
   if (executionError) {
     const error =
       executionError instanceof Error
@@ -420,9 +718,9 @@ export function renderResultBlock(
         : String(executionError);
     const expStr = serializeForDisplay(output, displayOpts);
     console.log(chalk.green("- Expected:"));
-    console.log(indentAll(chalk.green(expStr), 2));
+    console.log(indentAll(wrapSingleLineOutput(chalk.green(expStr), maxIndentedWidth), 2));
     console.log(chalk.red("+ Received:"));
-    console.log(indentAll(chalk.red(`Runtime Error: ${error}`), 2));
+    console.log(indentAll(wrapSingleLineOutput(chalk.red(`Runtime Error: ${error}`), maxIndentedWidth), 2));
     return;
   }
 
@@ -442,10 +740,20 @@ export function renderResultBlock(
         : chalk.gray("<hidden>");
       console.log(`${chalk.gray("Output:")} ${badge}`);
     } else {
+      const hasNewline = outStr.includes("\n");
       const coloredOut = isRaw ? outStr : (outStr.includes("\u001b") ? outStr : chalk.green(outStr));
-      if (outStr.includes("\n") || visLen > 30) {
+      if (hasNewline || visLen > 30) {
         console.log(chalk.gray("Output:"));
-        console.log(indentAll(coloredOut, 2));
+        if (!hasNewline && visLen > maxIndentedWidth) {
+          if (!isRaw && Array.isArray(result) && result.length > 0 && !outStr.includes("\u001b")) {
+            const wrapped = formatWrappedArrayLines(result, maxIndentedWidth).map((l) => chalk.green(l)).join("\n");
+            console.log(indentAll(wrapped, 2));
+          } else {
+            console.log(indentAll(wrapSingleLineOutput(coloredOut, maxIndentedWidth), 2));
+          }
+        } else {
+          console.log(indentAll(coloredOut, 2));
+        }
       } else {
         console.log(`${chalk.gray("Output:")} ${coloredOut}`);
       }
@@ -462,9 +770,9 @@ export function renderResultBlock(
     const isMulti = anyOfStr.includes("\n") || gotStr.includes("\n") || stripAnsi(anyOfStr).length > 25;
     if (isMulti) {
       console.log(chalk.green("- Expected (any of):"));
-      console.log(indentAll(anyOfStr, 2));
+      console.log(indentAll(wrapSingleLineOutput(anyOfStr, maxIndentedWidth), 2));
       console.log(chalk.red("+ Received:"));
-      console.log(indentAll(chalk.red(gotStr), 2));
+      console.log(indentAll(wrapSingleLineOutput(chalk.red(gotStr), maxIndentedWidth), 2));
     } else {
       console.log(`${chalk.green("- Expected (any of):")} ${anyOfStr}`);
       console.log(`${chalk.red("+ Received:")} ${chalk.red(gotStr)}`);
@@ -474,15 +782,19 @@ export function renderResultBlock(
     const isMulti = expLine.includes("\n") || gotLine.includes("\n") || stripAnsi(expLine).length > 25 || stripAnsi(gotLine).length > 25;
     if (isMulti) {
       console.log(chalk.green("- Expected:"));
-      console.log(indentAll(expLine, 2));
+      console.log(indentAll(wrapSingleLineOutput(expLine, maxIndentedWidth), 2));
       console.log(chalk.red("+ Received:"));
-      console.log(indentAll(gotLine, 2));
+      console.log(indentAll(wrapSingleLineOutput(gotLine, maxIndentedWidth), 2));
     } else {
       console.log(`${chalk.green("- Expected:")} ${expLine}`);
       console.log(`${chalk.red("+ Received:")} ${gotLine}`);
     }
     if (showHint && hint) {
-      console.log(`  ${chalk.yellow("↳")} ${chalk.gray(hint)}`);
+      const hintLines = wrapPlainText(hint, Math.max(16, maxIndentedWidth - 2));
+      console.log(`  ${chalk.yellow("↳")} ${chalk.gray(hintLines[0])}`);
+      for (let i = 1; i < hintLines.length; i++) {
+        console.log(`    ${chalk.gray(hintLines[i])}`);
+      }
     }
   }
 }

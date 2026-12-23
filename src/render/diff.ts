@@ -32,13 +32,124 @@ function isArrayLike(val: any): boolean {
  * Matching elements are green, mismatched elements are red (Received) / green bold (Expected).
  * Returns { expLine, gotLine, hint } where hint is a short text label.
  */
+function is2DPrimitiveArray(arr: any[]): boolean {
+  return (
+    arr.length > 0 &&
+    Array.isArray(arr[0]) &&
+    arr.every(
+      (row) => Array.isArray(row) && row.every((v) => v === null || typeof v !== "object"),
+    )
+  );
+}
+
+function renderUnorderedArrayDiff(
+  actual: any[],
+  expected: any[],
+  indexPath: string = "",
+): { expLine: string; gotLine: string; hint: string } {
+  const is2D =
+    (actual.length > 0 && Array.isArray(actual[0])) ||
+    (expected.length > 0 && Array.isArray(expected[0]));
+
+  const expMatched = new Array<boolean>(expected.length).fill(false);
+  const actMatched = new Array<boolean>(actual.length).fill(false);
+
+  for (let i = 0; i < actual.length; i++) {
+    for (let j = 0; j < expected.length; j++) {
+      if (expMatched[j]) continue;
+      if (smartCompare(actual[i], expected[j], undefined, { unordered: true })) {
+        actMatched[i] = true;
+        expMatched[j] = true;
+        break;
+      }
+    }
+  }
+
+  const unmatchedExpIdx: number[] = [];
+  const unmatchedActIdx: number[] = [];
+  for (let j = 0; j < expected.length; j++) if (!expMatched[j]) unmatchedExpIdx.push(j);
+  for (let i = 0; i < actual.length; i++) if (!actMatched[i]) unmatchedActIdx.push(i);
+
+  // If every element matched unordered, the failure must be an order mismatch.
+  // Fall back to ordered diffing so we never render an all-green failing diff.
+  if (unmatchedExpIdx.length === 0 && unmatchedActIdx.length === 0) {
+    return renderOrderedArrayDiff(actual, expected, indexPath);
+  }
+
+  const expParts = expected.map((e, j) =>
+    expMatched[j] ? chalk.green(JSON.stringify(e)) : chalk.magenta(JSON.stringify(e)),
+  );
+  const gotParts = actual.map((a, i) =>
+    actMatched[i] ? chalk.green(JSON.stringify(a)) : chalk.red(JSON.stringify(a)),
+  );
+
+  let hint = "";
+  // If there is exactly one unmatched pair of nested arrays, diff them element-wise (unordered)
+  if (
+    is2D &&
+    unmatchedExpIdx.length === 1 &&
+    unmatchedActIdx.length === 1 &&
+    isArrayLike(expected[unmatchedExpIdx[0]]) &&
+    isArrayLike(actual[unmatchedActIdx[0]])
+  ) {
+    const ej = unmatchedExpIdx[0];
+    const ai = unmatchedActIdx[0];
+    const nested = renderUnorderedArrayDiff(
+      Array.from(actual[ai]),
+      Array.from(expected[ej]),
+      `${indexPath}[${ai}]`,
+    );
+    expParts[ej] = nested.expLine;
+    gotParts[ai] = nested.gotLine;
+    hint = nested.hint;
+  }
+
+  if (!hint) {
+    if (actual.length !== expected.length) {
+      hint = indexPath
+        ? `length mismatch at ${indexPath} — expected ${expected.length} elements, got ${actual.length}`
+        : `length mismatch — expected ${expected.length} elements, got ${actual.length}`;
+    } else if (unmatchedExpIdx.length > 0 || unmatchedActIdx.length > 0) {
+      const parts: string[] = [];
+      if (unmatchedExpIdx.length > 0) {
+        parts.push(`missing ${JSON.stringify(expected[unmatchedExpIdx[0]])}`);
+      }
+      if (unmatchedActIdx.length > 0) {
+        parts.push(`unexpected ${JSON.stringify(actual[unmatchedActIdx[0]])}`);
+      }
+      hint = indexPath ? `${indexPath}: ${parts.join(", ")}` : parts.join(", ");
+    }
+  }
+
+  const sep = indexPath ? "," : ", ";
+  return {
+    expLine: `[${expParts.join(sep)}]`,
+    gotLine: `[${gotParts.join(sep)}]`,
+    hint,
+  };
+}
+
 export function renderArrayDiff(
   actualInput: unknown,
   expectedInput: unknown,
+  indexPath: string = "",
+  unordered: boolean = false,
 ): { expLine: string; gotLine: string; hint: string } {
   const actual = Array.from((actualInput ?? []) as any[]);
   const expected = Array.from((expectedInput ?? []) as any[]);
 
+  if (unordered || (indexPath === "" && is2DPrimitiveArray(actual) && is2DPrimitiveArray(expected))) {
+    return renderUnorderedArrayDiff(actual, expected, indexPath);
+  }
+
+  return renderOrderedArrayDiff(actual, expected, indexPath);
+}
+
+function renderOrderedArrayDiff(
+  actual: any[],
+  expected: any[],
+  indexPath: string = "",
+): { expLine: string; gotLine: string; hint: string } {
   const expParts: string[] = [];
   const gotParts: string[] = [];
   let hint = "";
@@ -53,34 +164,45 @@ export function renderArrayDiff(
     if (match) {
       expParts.push(chalk.green(JSON.stringify(e)));
       gotParts.push(chalk.green(JSON.stringify(a)));
+    } else if (isArrayLike(a) && isArrayLike(e)) {
+      const nestedPath = `${indexPath}[${i}]`;
+      const nested = renderArrayDiff(a, e, nestedPath);
+      if (!hint && nested.hint) {
+        hint = nested.hint;
+      }
+      expParts.push(nested.expLine);
+      gotParts.push(nested.gotLine);
     } else {
       if (!hint) {
-        hint = `index [${i}]: expected ${JSON.stringify(e)}, got ${JSON.stringify(a)}`;
+        hint = `index ${indexPath}[${i}]: expected ${JSON.stringify(e)}, got ${JSON.stringify(a)}`;
       }
-      expParts.push(chalk.green.bold(JSON.stringify(e)));
-      gotParts.push(chalk.red.bold(JSON.stringify(a)));
+      expParts.push(chalk.green(JSON.stringify(e)));
+      gotParts.push(chalk.red(JSON.stringify(a)));
     }
   }
 
-  // Handle remaining expected elements if actual is shorter
+  // Handle remaining expected elements if actual is shorter (missing)
   for (let i = minLen; i < expected.length; i++) {
-    expParts.push(chalk.green.bold(JSON.stringify(expected[i])));
+    expParts.push(chalk.magenta(JSON.stringify(expected[i])));
   }
 
   // Handle remaining actual elements if actual is longer
   for (let i = minLen; i < actual.length; i++) {
-    gotParts.push(chalk.red.bold(JSON.stringify(actual[i])));
+    gotParts.push(chalk.red(JSON.stringify(actual[i])));
   }
 
   if (actual.length !== expected.length) {
     if (!hint) {
-      hint = `length mismatch — expected ${expected.length} elements, got ${actual.length}`;
+      hint = indexPath
+        ? `length mismatch at ${indexPath} — expected ${expected.length} elements, got ${actual.length}`
+        : `length mismatch — expected ${expected.length} elements, got ${actual.length}`;
     }
   }
 
+  const sep = indexPath ? "," : ", ";
   return {
-    expLine: `[${expParts.join(", ")}]`,
-    gotLine: `[${gotParts.join(", ")}]`,
+    expLine: `[${expParts.join(sep)}]`,
+    gotLine: `[${gotParts.join(sep)}]`,
     hint,
   };
 }
@@ -214,6 +336,7 @@ export interface DiffOptions {
   forceGraph?: boolean;
   isDirected?: boolean;
   reverseEdges?: boolean;
+  unordered?: boolean;
 }
 
 /**
@@ -364,7 +487,7 @@ export function renderDiff(
 
   // Array / TypedArray diff
   if (isArrayLike(actual) && isArrayLike(expected)) {
-    return renderArrayDiff(actual, expected);
+    return renderArrayDiff(actual, expected, "", Boolean(options?.unordered));
   }
 
   // Linked list diff
