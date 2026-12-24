@@ -8,6 +8,7 @@ import {
 } from "#ds/linked-list.js";
 import { TreeNode, compareBinaryTrees } from "#ds/tree.js";
 import { GraphNode, compareGraphs, graphHasNoSharedNodes } from "#ds/graph.js";
+import { isMatrixGrid } from "#render/visualizers/grid.js";
 
 export type CompareOptions = {
   unordered?: boolean;
@@ -93,7 +94,12 @@ export function smartCompare(
         (row) => Array.isArray(row) && row.every((v) => v === null || typeof v !== "object")
       ));
 
-    if (is2DPrimitive(actual) && is2DPrimitive(expected)) {
+    if (
+      is2DPrimitive(actual) &&
+      is2DPrimitive(expected) &&
+      !isMatrixGrid(actual, actualInput) &&
+      !isMatrixGrid(expected, actualInput)
+    ) {
       return compareUnordered2DArrays(actual, expected);
     }
 

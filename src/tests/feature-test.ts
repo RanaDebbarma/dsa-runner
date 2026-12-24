@@ -12,6 +12,7 @@ import {
   runTests,
   runClassTests,
   runCompare,
+  smartCompare,
   compareUnorderedArrays,
   compareUnordered2DArrays,
   compareGroupAnagrams,
@@ -633,6 +634,35 @@ runTests(dummyMatrix, [
     visualizeOutput: false,
   },
 ]);
+
+const transposed3x3 = [
+  [1, 4, 7],
+  [2, 5, 8],
+  [3, 6, 9],
+];
+const rotated3x3 = [
+  [7, 4, 1],
+  [8, 5, 2],
+  [9, 6, 3],
+];
+if (
+  !smartCompare(transposed3x3, rotated3x3, [
+    [
+      [1, 2, 3],
+      [4, 5, 6],
+      [7, 8, 9],
+    ],
+  ]) &&
+  smartCompare(
+    [["eat", "tea", "ate"], ["tan", "nat"], ["bat"]],
+    [["bat"], ["nat", "tan"], ["ate", "eat", "tea"]],
+  )
+) {
+  console.log(chalk.green("✔ smartCompare compares 2D matrices strictly ordered while keeping unordered 2D auto-detect for non-grids!"));
+} else {
+  console.log(chalk.red("❌ smartCompare 2D matrix order check failed!"));
+  process.exitCode = 1;
+}
 
 // =============================================================================
 // § 16 — CUSTOM GRID CELL MAPPING & COLOR-CODING (chalk, hex codes, labels)

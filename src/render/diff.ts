@@ -138,7 +138,14 @@ export function renderArrayDiff(
   const actual = Array.from((actualInput ?? []) as any[]);
   const expected = Array.from((expectedInput ?? []) as any[]);
 
-  if (unordered || (indexPath === "" && is2DPrimitiveArray(actual) && is2DPrimitiveArray(expected))) {
+  if (
+    unordered ||
+    (indexPath === "" &&
+      is2DPrimitiveArray(actual) &&
+      is2DPrimitiveArray(expected) &&
+      !isMatrixGrid(actual) &&
+      !isMatrixGrid(expected))
+  ) {
     return renderUnorderedArrayDiff(actual, expected, indexPath);
   }
 

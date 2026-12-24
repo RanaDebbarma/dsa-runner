@@ -78,7 +78,7 @@ const cases: TestCase<typeof topKFrequent>[] = [
 runTests(topKFrequent, cases, { unordered: true }); // or suite-wide
 ```
 
-For problems with multiple valid answers, use `anyOf` (note: unordered 2D primitive arrays, topological sorts, and longest palindromic substrings are already auto-detected by `smartCompare`):
+For problems with multiple valid answers, use `anyOf` (note: non-grid unordered 2D primitive arrays, topological sorts, and longest palindromic substrings are already auto-detected by `smartCompare`; 2D matrices/grids are compared strictly in order unless `unordered: true`):
 
 ```typescript
 const cases: TestCase<typeof longestPalindrome>[] = [
