@@ -45,11 +45,20 @@ export function captureConsoleOutput<T>(callback: () => T): CapturedExecution<T>
 export function printConsoleOutput(logs: string[]) {
   if (logs.length === 0) return;
 
-  console.log(`${chalk.grey("Console:")}`);
+  const midRail = chalk.hex("#5d5d5d")("│");
+  const endRail = chalk.hex("#5d5d5d")("└");
+  const flatLines: string[] = [];
+
   for (const entry of logs) {
     for (const line of entry.split("\n")) {
-      console.log(`  ${line}`);
+      flatLines.push(line);
     }
+  }
+
+  console.log(chalk.gray("Console"));
+  for (let i = 0; i < flatLines.length; i++) {
+    const rail = i === flatLines.length - 1 ? endRail : midRail;
+    console.log(`  ${rail} ${flatLines[i]}`);
   }
   console.log();
 }

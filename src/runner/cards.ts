@@ -344,6 +344,21 @@ export function wrapSingleLineOutput(text: string, maxWidth: number): string {
   return wrapAnsiText(text, maxWidth).join("\n");
 }
 
+const VALUE_TOKEN_REGEX =
+  /("(?:\\.|[^"\\])*")|\b(true|false)\b|\b(null|undefined)\b|(-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)|([[\]{},:])/g;
+
+function colorizeValue(str: string): string {
+  if (!str || str.includes("\u001b")) return str;
+  return str.replace(VALUE_TOKEN_REGEX, (match, s, bool, nil, num, punct) => {
+    if (s !== undefined) return chalk.hex("#98c379")(s);
+    if (bool !== undefined) return chalk.hex("#7aa2f7")(bool);
+    if (nil !== undefined) return chalk.gray(nil);
+    if (num !== undefined) return chalk.hex("#e5c07b")(num);
+    if (punct !== undefined) return chalk.gray(punct);
+    return match;
+  });
+}
+
 function formatWrappedArrayLines(rawArr: any[], maxWidth: number): string[] {
   const lines: string[] = ["["];
   let current = "  ";
@@ -416,27 +431,27 @@ function logWrappedStringInput(
   const plainPrefix = `${paramName} = `;
 
   if (serialized.length <= 30 && plainPrefix.length + serialized.length <= maxWidth) {
-    console.log(`${chalk.cyan(paramName)} ${chalk.gray("=")} ${chalk.white(serialized)}`);
+    console.log(`${chalk.hex("#7aa2f7")(paramName)} ${chalk.gray("=")} ${colorizeValue(serialized)}`);
     return;
   }
 
-  console.log(`${chalk.cyan(paramName)} ${chalk.gray("=")}`);
+  console.log(`${chalk.hex("#7aa2f7")(paramName)} ${chalk.gray("=")}`);
 
   if (serialized.length <= maxIndentedWidth) {
-    console.log(chalk.white(`  ${serialized}`));
+    console.log(`  ${colorizeValue(serialized)}`);
     return;
   }
 
   if (Array.isArray(rawVal) && rawVal.length > 0) {
     const lines = formatWrappedArrayLines(rawVal, maxIndentedWidth);
     for (const line of lines) {
-      console.log(chalk.white(`  ${line}`));
+      console.log(`  ${colorizeValue(line)}`);
     }
     return;
   }
 
   for (const chunk of wrapPlainText(serialized, maxIndentedWidth)) {
-    console.log(chalk.white(`  ${chunk}`));
+    console.log(`  ${colorizeValue(chunk)}`);
   }
 }
 
@@ -741,12 +756,12 @@ export function renderResultBlock(
       console.log(`${chalk.gray("Output:")} ${badge}`);
     } else {
       const hasNewline = outStr.includes("\n");
-      const coloredOut = isRaw ? outStr : (outStr.includes("\u001b") ? outStr : chalk.green(outStr));
+      const coloredOut = isRaw ? outStr : (outStr.includes("\u001b") ? outStr : colorizeValue(outStr));
       if (hasNewline || visLen > 30) {
         console.log(chalk.gray("Output:"));
         if (!hasNewline && visLen > maxIndentedWidth) {
           if (!isRaw && Array.isArray(result) && result.length > 0 && !outStr.includes("\u001b")) {
-            const wrapped = formatWrappedArrayLines(result, maxIndentedWidth).map((l) => chalk.green(l)).join("\n");
+            const wrapped = formatWrappedArrayLines(result, maxIndentedWidth).map(colorizeValue).join("\n");
             console.log(indentAll(wrapped, 2));
           } else {
             console.log(indentAll(wrapSingleLineOutput(coloredOut, maxIndentedWidth), 2));
@@ -858,13 +873,13 @@ export function printCardBlockColumns(blocks: RenderedTestBlock[]): number {
       const badge = b.passed ? chalk.bold.bgGreen.black(" PASS ") : chalk.bold.bgRed.white(" FAIL ");
       const indexLabel = chalk.cyan.bold(`Test ${b.testIndex}`);
       const right = b.timeStr;
-      const leftPart = `${badge}  ${indexLabel}`;
+      const leftPart = `${badge} ${indexLabel}`;
       const leftLen = stripAnsi(leftPart).length;
       const rightLen = stripAnsi(right).length;
       const space = w - leftLen - rightLen;
       const inner = space >= 1
         ? leftPart + " ".repeat(space) + right
-        : padEndVisible(leftPart + "  " + right, w);
+        : padEndVisible(leftPart + " " + right, w);
       return borderColor("│ ") + inner + borderColor(" │");
     });
     console.log(badgeTimingLine.join(GAP_X));

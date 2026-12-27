@@ -157,7 +157,6 @@ export function runTests<F extends (...args: any[]) => any>(
       } catch {
         console.log(JSON.stringify(input.map(formatValue)));
       }
-      effectiveShowStringInput && console.log();
     });
 
     const inputVisualWidth = inputLines.reduce((max, l) => Math.max(max, stripAnsi(l).length), 0);
@@ -204,7 +203,9 @@ export function runTests<F extends (...args: any[]) => any>(
       );
     });
 
-    const body = [...inputLines, ...resultLines];
+    while (inputLines.length > 0 && inputLines[inputLines.length - 1].trim() === "") inputLines.pop();
+    const needsGap = inputLines.length > 0 && resultLines.length > 0;
+    const body = [...inputLines, ...(needsGap ? [""] : []), ...resultLines];
     while (body.length > 0 && body[0].trim() === "") body.shift();
     while (body.length > 0 && body[body.length - 1].trim() === "") body.pop();
 
