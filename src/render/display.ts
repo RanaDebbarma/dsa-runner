@@ -114,6 +114,10 @@ export interface DisplayOptions {
   rowLabels?: (string | number)[];
   /** Optional labels for each column when rendering as a grid. */
   colLabels?: (string | number)[];
+  /** Color for single points (`●`) when rendering a plane. Accepts hex or chalk color name. */
+  pointColor?: string;
+  /** Color for duplicate-count points (`2`–`9`, `*`) when rendering a plane. Accepts hex or chalk color name. */
+  dupColor?: string;
 }
 
 /**
@@ -159,7 +163,10 @@ export function serializeForDisplay(value: unknown, options?: DisplayOptions): s
     forcePlane &&
     isPointList(value)
   ) {
-    return planeToString(value);
+    return planeToString(value, {
+      pointColor: options?.pointColor,
+      dupColor: options?.dupColor,
+    });
   }
 
   // Render true 2D matrix grid (or forced 1D/2D grid) as ASCII table

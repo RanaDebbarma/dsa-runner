@@ -238,7 +238,7 @@ Individual test cases also accept `unordered`, `hideLogs`, and `onStep`.
 ## Standalone Helpers
 
 - **`createRng(seed)`** (`dsa-runner/utils/gen.js`): Deterministic PRNG for generating reproducible inputs outside `stressCase` (`rng.int(min, max)`, `rng.string(len)`, `rng.array(len, fn)`, etc.).
-- **`serializeForDisplay(value, options?)`** (`dsa-runner/render/display.js`): Formats trees, linked lists, graphs, or 1D/2D grids (`{ gridMode, forceGrid, rowLabels, colLabels, gridMapping }`) for `console.log` debugging.
+- **`serializeForDisplay(value, options?)`** (`dsa-runner/render/display.js`): Formats trees, linked lists, graphs, planes (`{ gridMode: "plane", pointColor, dupColor }`), or 1D/2D grids (`{ gridMode, forceGrid, rowLabels, colLabels, gridMapping }`) for `console.log` debugging.
 - **`matrixToString(matrix, options?)`** (`dsa-runner/render/display.js`): Renders 1D/2D arrays directly as aligned ASCII tables with optional `mode`, `gridMapping`, `rowLabels`, and `colLabels`.
 
 ```typescript

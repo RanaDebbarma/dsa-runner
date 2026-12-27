@@ -7,6 +7,20 @@ export interface PlaneOptions {
   maxHeight?: number;
   /** Maximum number of points before hiding the plot. Default: 100 */
   maxPoints?: number;
+  /** Color for single points (`●`). Accepts hex (e.g. `"#55efc4"`) or chalk color name. Default: `"#7aa2f7"`. */
+  pointColor?: string;
+  /** Color for duplicate-count points (`2`–`9`, `*`). Accepts hex or chalk color name. Default: bold `"#ffd166"`. */
+  dupColor?: string;
+}
+
+function resolveColor(color: string | undefined, fallback: (s: string) => string, bold = false): (s: string) => string {
+  if (!color) return fallback;
+  const base = color.startsWith("#")
+    ? chalk.hex(color)
+    : typeof (chalk as any)[color] === "function"
+      ? (chalk as any)[color]
+      : fallback;
+  return bold ? (s: string) => chalk.bold(base(s)) : base;
 }
 
 const formatPos = chalk.hex("#55efc4");
@@ -159,6 +173,7 @@ export function planeToString(points: [number, number][], options?: PlaneOptions
 
   let hasXZero = false;
   let hasYZero = false;
+  let hasDuplicates = false;
 
   const mapX = (x: number): number => {
     if (spanX === 0) return 0;
@@ -179,6 +194,7 @@ export function planeToString(points: [number, number][], options?: PlaneOptions
     const col = Math.max(0, Math.min(plotW - 1, mapX(x)));
     const row = Math.max(0, Math.min(plotH - 1, mapY(y)));
     counts[row][col]++;
+    if (counts[row][col] > 1) hasDuplicates = true;
     rowYValues[row].add(y);
   }
 
@@ -212,13 +228,21 @@ export function planeToString(points: [number, number][], options?: PlaneOptions
   const lines: string[] = [];
   const borderPad = " ".repeat(yLabelW + 1);
   const boxTotalW = yLabelW + 1 + plotW + 4;
-  const sideLegendLines = [`  ${formatPos("■ +pos")}`, `  ${formatNeg("■ -neg")}`];
-  const sideLegendW = 8; // "  ■ +pos".length
-  const availWidth = Math.max(40, (process.stdout.columns || 80) - 6);
-  const placeLegendRight = plotH >= 2 && boxTotalW + sideLegendW <= availWidth;
+  const formatPoint = resolveColor(options?.pointColor, chalk.hex("#7aa2f7"));
+  const formatDup = resolveColor(options?.dupColor, (s) => chalk.bold.hex("#ffd166")(s), true);
 
-  if (!placeLegendRight) {
-    lines.push(`${borderPad}${formatPos("■ +pos")}  ${formatNeg("■ -neg")}`);
+  const legendItems: { plain: string; styled: string }[] = [];
+  if (maxX > 0 || maxY > 0) legendItems.push({ plain: "■ +pos", styled: formatPos("■ +pos") });
+  if (minX < 0 || minY < 0) legendItems.push({ plain: "■ -neg", styled: formatNeg("■ -neg") });
+  if (hasDuplicates) legendItems.push({ plain: "n dup", styled: `${formatDup("n")} ${chalk.gray("dup")}` });
+
+  const sideLegendLines = legendItems.map((item) => `  ${item.styled}`);
+  const sideLegendW = legendItems.length > 0 ? Math.max(...legendItems.map((i) => i.plain.length)) + 2 : 0;
+  const availWidth = Math.max(40, (process.stdout.columns || 80) - 6);
+  const placeLegendRight = legendItems.length > 0 && plotH >= legendItems.length && boxTotalW + sideLegendW <= availWidth;
+
+  if (legendItems.length > 0 && !placeLegendRight) {
+    lines.push(`${borderPad}${legendItems.map((i) => i.styled).join("  ")}`);
   }
 
   // Top box border
@@ -236,9 +260,9 @@ export function planeToString(points: [number, number][], options?: PlaneOptions
     for (let c = 0; c < plotW; c++) {
       const count = counts[r][c];
       if (count === 1) {
-        rowCells += chalk.cyan("●");
+        rowCells += formatPoint("●");
       } else if (count > 1) {
-        rowCells += chalk.yellow(count <= 9 ? String(count) : "*");
+        rowCells += formatDup(count <= 9 ? String(count) : "*");
       } else if (r === originRow && c === originCol) {
         rowCells += chalk.dim("┼");
       } else if (r === originRow) {
@@ -252,7 +276,7 @@ export function planeToString(points: [number, number][], options?: PlaneOptions
       }
     }
 
-    const rightSuffix = placeLegendRight && r < 2 ? sideLegendLines[r] : "";
+    const rightSuffix = placeLegendRight && r < sideLegendLines.length ? sideLegendLines[r] : "";
     lines.push(`${styledYLabel} ${chalk.dim("│")} ${rowCells} ${chalk.dim("│")}${rightSuffix}`);
   }
 
