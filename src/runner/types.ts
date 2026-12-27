@@ -59,11 +59,40 @@ export type TestCase<F extends (...args: any[]) => any> = {
   hideLogs?: boolean;
 };
 
-export type ClassTestCase = {
+export type ClassStepContext<I = any> = {
+  /** 1-indexed step number matching `#01`, `#02`, ... in the table. */
+  step: number;
+  /** Method name (or class name for the constructor step). */
+  op: string;
+  /** Arguments passed to the constructor or method call. */
+  args: any[];
+  /** Return value of the operation (normalized to `null` for constructor/undefined). */
+  result: any;
+  /** Expected value from `expected[step - 1]`. */
+  expected: any;
+  /** Whether this operation matched `expected` (always `true` for constructor unless it threw). */
+  passed: boolean;
+  /** Whether this step is the constructor call. */
+  isConstructor: boolean;
+  /** Execution time of this step in milliseconds. */
+  durationMs: number;
+  /** Runtime error thrown by this step, if any. */
+  error?: unknown;
+  /** The class instance (may be `null` if the constructor threw). */
+  instance: I | null;
+};
+
+export type ClassTestCase<C extends new (...args: any[]) => any = any> = {
   name?: string;
   operations: string[];
   args: any[][];
   expected: any[];
+  /** When true, treats array output order as insensitive for this test case. */
+  unordered?: boolean;
+  /** When true, hides captured method console.log output for this test case. */
+  hideLogs?: boolean;
+  /** Callback run after each operation in its own log-capture block. */
+  onStep?: (ctx: ClassStepContext<InstanceType<C>>) => void;
 };
 
 export type FnLabelMode = "both" | "number" | "name";
@@ -171,13 +200,25 @@ export type CompareOptions<F extends (...args: any[]) => any = any> = BaseTestOp
 export type RunCompareOptions<F extends (...args: any[]) => any = any> = CompareOptions<F>;
 
 /** Options for interactive class / OOP test runner (`runClassTests`). */
-export type ClassTestOptions = {
+export type ClassTestOptions<C extends new (...args: any[]) => any = any> = {
   /** Controls whether the top header banner is displayed. Defaults to true. */
   showHeader?: boolean;
   /** When true, treats array output order as insensitive across all operations. Defaults to false. */
   unordered?: boolean;
   /** Controls whether the index failure hint (↳ index [i]: expected X, got Y) is displayed on failure. Defaults to true. */
   showHint?: boolean;
+  /** When true, hides captured method console.log output across all test cases. Defaults to false. */
+  hideLogs?: boolean;
+  /** When true, shows grouped console logs only for failing or erroring steps. Defaults to false. */
+  onlyFailedLogs?: boolean;
+  /** Callback run after each operation in its own log-capture block (excluded from step timing). */
+  onStep?: (ctx: ClassStepContext<InstanceType<C>>) => void;
+  /** When true, displays a per-step execution Time column in the step table. Defaults to false. */
+  showStepTime?: boolean;
+  /** When true, collapses consecutive passing steps into summary rows. Defaults to false. */
+  failuresOnly?: boolean;
+  /** When true, prints detailed `- Expected:` / `+ Received:` diffs below the table for failed steps. Defaults to false. */
+  showDiff?: boolean;
 };
 
 export type RenderedTestBlock = {

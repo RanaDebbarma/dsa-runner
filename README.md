@@ -103,7 +103,7 @@ runCompare([solve_BF, solve_DP, solve_Optimal], tests, {
 ```
 
 ### Class Design / OOP (`runClassTests`)
-Step-by-step execution trace for classes like `MinStack`, `LRUCache`, or `Trie`:
+Step-by-step execution trace for classes like `MinStack`, `LRUCache`, or `DetectSquares`, with color-coded operations (constructor magenta, void/mutator blue, value-returning amber) and per-step grouped `Console` logs:
 
 ```typescript
 import { runClassTests } from "dsa-runner";
@@ -114,7 +114,11 @@ runClassTests(MinStack, [
     args: [[], [-2], [0], [], [], []],
     expected: [null, null, null, -2, null, 0],
   },
-]);
+], {
+  // onStep({ step, op, args, result, expected, passed, instance }) {
+  //   console.log(instance);
+  // },
+});
 ```
 
 ### Stress Testing (`dsa-runner/utils/gen.js`)
@@ -215,12 +219,19 @@ Individual test cases also accept `unordered`, `anyOf`, `isDirected`, `reverseEd
 | `compare` | `undefined` | Custom comparator across all functions |
 
 ### `ClassTestOptions` (`runClassTests`)
+Individual test cases also accept `unordered`, `hideLogs`, and `onStep`.
 
 | Option | Default | Description |
 |---|---|---|
 | `showHeader` | `true` | Displays the `RUNS new Class()` banner |
-| `unordered` | `false` | Order-insensitive array comparison across method results |
-| `showHint` | `true` | Shows step failure mismatch hint |
+| `unordered` | `false` | Order-insensitive array comparison across method results and step table statuses |
+| `showHint` | `true` | Shows step failure mismatch hint (when `showDiff: true`) |
+| `hideLogs` | `false` | Hides captured method `console.log` output |
+| `onlyFailedLogs` | `false` | Shows grouped `Console` logs only for failing or erroring steps |
+| `onStep` | `undefined` | Callback `(ctx: ClassStepContext) => void` run after each operation in its own log-capture block (excluded from step timing) |
+| `showStepTime` | `false` | Adds a per-step `Time` column to the step table |
+| `failuresOnly` | `false` | Collapses consecutive passing steps into summary rows |
+| `showDiff` | `false` | Prints detailed `- Expected:` / `+ Received:` diffs below the table for failed steps |
 
 ---
 

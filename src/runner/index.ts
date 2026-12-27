@@ -1,6 +1,7 @@
 export type {
   ExpectedOutput,
   TestCase,
+  ClassStepContext,
   ClassTestCase,
   FnLabelMode,
   BaseTestOptions,
